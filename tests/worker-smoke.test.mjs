@@ -182,7 +182,7 @@ test("root and CSS are served from ASSETS", async () => {
 });
 
 
-test("VELUNA is canonical and AMARIS player routes are removed", async () => {
+test("VELUNA is canonical and AMARIS legacy aliases redirect to /veluna/", async () => {
   for (const path of ["/veluna", "/veluna/", "/VELUNA", "/VELUNA/", "/veluna/index.html", "/VELUNA/index.html"]) {
     const veluna = await request(path, { headers: { accept: "text/html" } });
     assert.equal(veluna.status, 200, path);
@@ -198,9 +198,12 @@ test("VELUNA is canonical and AMARIS player routes are removed", async () => {
     assert.doesNotMatch(html, /id="mffApp"|Starting Audio Systems/, path);
   }
 
-  for (const path of ["/amaris", "/amaris/", "/AMARIS", "/AMARIS/"]) {
-    const removed = await request(path, { headers: { accept: "text/html" }, redirect: "manual" });
-    assert.notEqual(removed.status, 308, path);
+  for (const path of ["/amaris", "/amaris/", "/AMARIS", "/AMARIS/", "/amaris/index.html", "/AMARIS/index.html"]) {
+    const redirected = await request(path, { headers: { accept: "text/html" }, redirect: "manual" });
+    assert.equal(redirected.status, 308, path);
+    assert.equal(redirected.headers.get("location"), "/veluna/", path);
+    assert.match(redirected.headers.get("cache-control") || "", /max-age=3600/, path);
+    assert.equal(redirected.headers.get("x-legacy-route"), "amaris-to-veluna", path);
   }
 
   const velunaPost = await request("/veluna", { method: "POST", headers: { accept: "application/json" } });

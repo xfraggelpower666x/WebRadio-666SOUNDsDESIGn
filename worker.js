@@ -965,7 +965,7 @@ async function serveVelunaPlayer(request, env){
   headers.set("expires","0");
   headers.set("content-location","/veluna/");
   headers.set("x-player-mode","veluna-lyvra-minimal");
-  headers.set("x-player-version","v1.2.12");
+  headers.set("x-player-version","v1.2.22");
   headers.set("x-veluna-route-lock","standalone-only");
   return new Response(request.method === "HEAD" ? null : response.body,{status:response.status,statusText:response.statusText,headers});
 }
@@ -1124,11 +1124,30 @@ function requestAcceptsHtml(request){
   return accept.includes("text/html") || accept === "" || accept.includes("*/*");
 }
 
+// AMARIS war bis v1.2.7 eigener Miniplayer, ab v1.2.8 kanonisch VELUNA.
+// Diese Aliases bewusst als 308 auf /veluna/ halten (nicht Hauptplayer, nicht 404).
+const AMARIS_LEGACY_PATHS = new Set([
+  "/amaris",
+  "/amaris/index.html"
+]);
+
 export default {
   async fetch(request, env, ctx){
 
     const __darkDancerResponse = await darkDancerResponse(request, env);
     if (__darkDancerResponse) return __darkDancerResponse;
+    // LEGACY_ROUTE_AMARIS_308: alte AMARIS-Aliases bleiben kompatibel, sondern landen
+    // dauerhaft auf dem kanonischen VELUNA-Player (nicht auf dem Hauptplayer, nicht 404).
+    if (AMARIS_LEGACY_PATHS.has(normalizedRoutePath(new URL(request.url).pathname))) {
+      return new Response(null, {
+        status: 308,
+        headers: {
+          location: "/veluna/",
+          "cache-control": "public, max-age=3600",
+          "x-legacy-route": "amaris-to-veluna"
+        }
+      });
+    }
 const url=new URL(request.url);
     if(isVelunaPlayerPath(url.pathname)) return await serveVelunaPlayer(request, env);
     if(isTwitchPlayerPath(url.pathname)) return await serveTwitchPlayer(request, env);
