@@ -1,0 +1,57 @@
+/*
+   cyberstream-cockpit.css
+   666SOUNDsDESIGn WebRadio — Design-Sprache des 666-suno-downloader
+   ("CYBERSTREAM COCKPIT"), nur visuell übernommen.
+
+   Umfang:
+     - Schriften: Orbitron (Display), Rajdhani (UI), JetBrains Mono (Labels)
+     - etwas Sperrung für Labels/HUD/Ticker
+     - Auswahl-Farbe auf Violett
+
+   Bewusst NICHT enthalten:
+     - keine Logik, kein DOM-Tamper, kein Stream/Audio-Zugriff,
+     - keine Layout-/Responsive-Regeln, keine neuen Elemente.
+   Datei wird zuletzt geladen und ist damit umkehrbar, ohne bestehende CSS zu ändern.
+*/
+:root{
+  --cs-display:"Orbitron","Rajdhani","Segoe UI",system-ui,sans-serif;
+  --cs-ui:"Rajdhani","Segoe UI",system-ui,-apple-system,sans-serif;
+  --cs-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+
+html,body{
+  font-family:var(--cs-ui);
+}
+
+/* Display-Schrift für Marken, Hero, Boot und Überschriften */
+.hero-title,
+.hero-brand,
+.boot-title,
+.s666boot-main-title,
+h1,h2,h3,h4{
+  font-family:var(--cs-display);
+  letter-spacing:.045em;
+}
+
+/* Mono für technische Labels, Status und HUD */
+.top-hud,
+.ticker-text,
+.ticker-window,
+.status-chip,
+.hero-badge,
+.system-version-badge,
+.pc-version-badge,
+.smfp-version-badge,
+.info-value,
+.meta-line,
+.panel-tag,
+.panel-index,
+.mono{
+  font-family:var(--cs-mono);
+  letter-spacing:.075em;
+}
+
+::selection{
+  background:rgba(139,92,255,.38);
+  color:#ffffff;
+}
