@@ -44,14 +44,14 @@ async function darkDancerResponse(request, env) {
 // ==========================================
 
 const PRIMARY_STREAM_URLS = [
+  "https://my.idjstream.com:8686/stream",
+  "http://my.idjstream.com:8686/stream",
   "https://my.idjstream.com/666soundsdesign/stream",
-  "https://my.idjstream.com/666soundsdesign",
-  "http://my.idjstream.com/666soundsdesign/stream",
-  "http://my.idjstream.com/666soundsdesign"
+  "https://my.idjstream.com/666soundsdesign"
 ];
 const FALLBACK_STREAM_URLS = [
-  "https://my.idjstream.com:8686/stream",
-  "https://my.idjstream.com:8686",
+  "https://my.idjstream.com/666soundsdesign/stream",
+  "https://my.idjstream.com/666soundsdesign",
   "http://my.idjstream.com:8686/stream",
   "http://my.idjstream.com:8686"
 ];
@@ -71,7 +71,7 @@ let radioRuntimeCache = { expiresAt: 0, value: null, source: "none" };
 
 const DEFAULT_RADIO_RUNTIME_CONFIG = Object.freeze({
   schema: "radio-runtime-config-v2",
-  version: 2,
+  version: 5,
   primaryStream: PRIMARY_STREAM_URLS[0],
   backupStream: FALLBACK_STREAM_URLS[0],
   emergencyStream: FALLBACK_STREAM_URLS_ALT[0],
@@ -946,10 +946,22 @@ async function serveTwitchPlayer(request, env){
   return new Response(request.method === "HEAD" ? null : response.body,{status:response.status,statusText:response.statusText,headers});
 }
 async function proxyTwitchStream(request, env){
-  return proxyStreamPlan(request,env,[
-    {name:'twitch-main-8686',urls:['https://my.idjstream.com:8686/stream','https://my.idjstream.com:8686']},
-    {name:'twitch-backup-named',urls:['https://my.idjstream.com/666soundsdesign/stream','https://my.idjstream.com/666soundsdesign']}
-  ],'twitch_stream_proxy_failed');
+  // TWITCH/stream nutzt dieselbe getestete Quellenreihenfolge wie /stream.
+  // Die veralteten harten URLs (…/666soundsdesign/stream und …/8686/stream liefern 502)
+  // werden nach der laeufigen Runtime-Config aufgefuellt und zuletzt probiert.
+  const configured = await loadRadioRuntimeConfig(request, env);
+  const order = [];
+  if (configured && Array.isArray(configured.primaryStreams)) order.push(...configured.primaryStreams);
+  order.push(
+    'https://my.idjstream.com:8686/stream',
+    'http://my.idjstream.com:8686/stream',
+    'https://my.idjstream.com/666soundsdesign/stream',
+    'http://my.idjstream.com/666soundsdesign/stream'
+  );
+  const seen = new Set();
+  const urls = order.filter(u => u && !seen.has(u) && (seen.add(u), true));
+  const plans = urls.map((u, i) => ({ name: 'twitch-' + i, urls: [u] }));
+  return proxyStreamPlan(request, env, plans, 'twitch_stream_proxy_failed');
 }
 async function serveVelunaPlayer(request, env){
   if(request.method !== 'GET' && request.method !== 'HEAD'){

@@ -48,9 +48,9 @@ audio{display:none}
 'use strict';
 const audio=document.getElementById('radio'),track=document.getElementById('track'),source=document.getElementById('source');
 const SOURCES=[
-  {name:'main',url:'/TWITCH/stream'},
-  {name:'backup',url:'/fallback-stream'},
-  {name:'backup-radio',url:'/stream'}
+  {name:'stream',url:'/stream'},
+  {name:'twitch',url:'/TWITCH/stream'},
+  {name:'fallback',url:'/fallback-stream'}
 ];
 const META='/api/nowplaying';
 const STREAM_TIMEOUT_MS=4000;
@@ -58,7 +58,7 @@ const MAX_STREAM_FAILS=4;
 const RETRY_BASE_MS=2000;
 let ctx=null,analyser=null,data=null,raf=0,retry=0,lastTitle='',metaFails=0,streamFails=0,gaveUp=false;
 const first=(...v)=>{for(const x of v){if(typeof x==='string'&&x.trim())return x.trim();}return ''};
-function setTitle(v){const t=String(v||'').replace(/\s+/g,' ').trim()||'666SOUNDsDESIGn · LYVRA · LIVE 24/7';if(t===lastTitle)return;lastTitle=t;const doubled=t+'   ✦   '+t+'   ✦   ';track.textContent=doubled;const sec=Math.max(18,Math.min(42,12+doubled.length*.18));track.style.setProperty('--ticker-seconds',sec+'s');}
+function setTitle(v){const t=String(v||'').replace(/\s+/g,' ').trim()||'666SOUNDsDESIGn · LYVRA · LIVE 24/7';if(t===lastTitle)return;lastTitle=t;track.textContent=t;const sec=Math.max(18,Math.min(42,12+t.length*.18));track.style.setProperty('--ticker-seconds',sec+'s');}
 async function metadata(){try{const r=await fetch(META+'?t='+Date.now(),{cache:'no-store'});if(!r.ok||!/json/i.test(r.headers.get('content-type')||''))throw new Error('meta_bad_response');const d=await r.json();const t=first(d.display_title,d.normalized_title,d.title_display,d.song,d.title,d.songtitle,d.track,d.currentSong,d.current_song,d.nowplaying,d.nowPlaying);if(!t)throw new Error('meta_empty_title');setTitle(t);metaFails=0;}catch(_){metaFails++;if(!lastTitle)setTitle('666SOUNDsDESIGn · LYVRA · LIVE 24/7')}}
 function graph(){if(ctx)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.82;data=new Uint8Array(analyser.frequencyBinCount);const src=ctx.createMediaElementSource(audio);src.connect(analyser);analyser.connect(ctx.destination);}catch(_){ctx=null;analyser=null}}
 function frame(){
@@ -113,10 +113,12 @@ function withTimeout(promise, ms, label){
     new Promise((_,reject)=> setTimeout(()=>{ const e=new Error(label+' timeout'); e.name='TimeoutError'; reject(e); }, ms))
   ]);
 }
+let lastAppliedSource=null;
 async function start(userGesture=false){
   if(starting)return;
   clearTimeout(retry);starting=true;
   const candidate=pickSource();
+  lastAppliedSource=candidate;
   try{
     applySource(candidate,true);
     graph();
@@ -156,9 +158,9 @@ document.addEventListener('keydown',onGesture);
 
 audio.addEventListener('playing',()=>{ graph(); if(!gaveUp) source.textContent='TWITCH · LIVE · QUELLE '+pickSource().name.toUpperCase(); });
 audio.addEventListener('error',()=>{
-  // Am Error-Event ist die ausgefallene Quelle noch nicht bekannt: die aktuelle
-  // Quelle gilt als fehlgeschlagen, bevor der nächste Versuch startet.
-  const candidate=pickSource();
+  // Die ausgefallene Quelle ist die zuletzt gesetzte, nicht pickSource():
+  // pickSource() liefert schon den naechsten Kandidaten.
+  const candidate=lastAppliedSource||pickSource();
   failedSources.add(candidate.name);
   streamFails++;
   if(streamFails>=MAX_STREAM_FAILS && failedSources.size>=SOURCES.length){
