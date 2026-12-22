@@ -26,6 +26,10 @@ body{isolation:isolate}
 #source{position:fixed;right:18px;bottom:12px;z-index:9;font:700 11px/1.2 monospace;letter-spacing:.14em;color:rgba(255,255,255,.58);text-shadow:0 0 8px currentColor}
 audio{display:none}
 #audio-unlock{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:12px 19px;border-radius:999px;border:1px solid #00eaff;background:rgba(25,4,42,.95);color:#fff;font:700 14px Arial,sans-serif;box-shadow:0 0 18px #a100ff;cursor:pointer}#audio-unlock[hidden]{display:none}
+@media (prefers-reduced-motion: reduce){
+  .laser,.reactor::before,.reactor::after,#track{animation:none}
+  #bg{transition:none}
+}
 </style>
 <style id="lyvra-site-link-style">.lyvra-site-link{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:80;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid #ff62d5;border-radius:999px;background:rgba(24,6,42,.94);color:#fff;text-decoration:none;font:700 12px/1.2 system-ui,Arial,sans-serif;box-shadow:0 0 14px rgba(255,66,202,.35);max-width:calc(100vw - 20px)}.lyvra-site-link:hover,.lyvra-site-link:focus-visible{background:#48165c;outline:2px solid #52efff;outline-offset:2px}@media(max-width:520px){.lyvra-site-link{font-size:11px;padding:5px 8px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}}</style>
 </head>
@@ -34,8 +38,8 @@ audio{display:none}
 <div id="bg"></div><div id="veil"></div>
 <div class="reactor r1"></div><div class="reactor r2"></div><div class="reactor r3"></div><div class="reactor r4"></div>
 <div class="laser laser-h"></div><div class="laser laser-v"></div>
-<div id="ticker"><div id="track">666SOUNDsDESIGn · LYVRA · LIVE 24/7</div></div>
-<div id="source">TWITCH · CONNECTING</div>
+<div id="ticker"><div id="track">666SOUNDsDESIGn · LYVRA · LIVE 24/7   ✦   666SOUNDsDESIGn · LYVRA · LIVE 24/7   ✦  </div></div>
+<div id="source" role="status" aria-live="polite" aria-atomic="true">TWITCH · CONNECTING</div>
 <button id="audio-unlock" type="button" hidden aria-label="Radio-Ton starten">▶ AUDIO STARTEN</button>
 <script src="/js/audio-meter-policy.js?v=signal-r1"></script>
 <audio id="radio" autoplay preload="auto" playsinline crossorigin="anonymous"></audio>
@@ -43,11 +47,19 @@ audio{display:none}
 (()=>{
 'use strict';
 const audio=document.getElementById('radio'),track=document.getElementById('track'),source=document.getElementById('source');
-const STREAM='/TWITCH/stream',META='/api/nowplaying';
-let ctx=null,analyser=null,data=null,raf=0,retry=0,lastTitle='';
+const SOURCES=[
+  {name:'main',url:'/TWITCH/stream'},
+  {name:'backup',url:'/fallback-stream'},
+  {name:'backup-radio',url:'/stream'}
+];
+const META='/api/nowplaying';
+const STREAM_TIMEOUT_MS=4000;
+const MAX_STREAM_FAILS=4;
+const RETRY_BASE_MS=2000;
+let ctx=null,analyser=null,data=null,raf=0,retry=0,lastTitle='',metaFails=0,streamFails=0,gaveUp=false;
 const first=(...v)=>{for(const x of v){if(typeof x==='string'&&x.trim())return x.trim();}return ''};
-function setTitle(v){const t=String(v||'').replace(/\s+/g,' ').trim()||'666SOUNDsDESIGn · LYVRA · LIVE 24/7';if(t===lastTitle)return;lastTitle=t;track.textContent=t+'   ✦   '+t+'   ✦   ';const sec=Math.max(18,Math.min(42,12+t.length*.22));track.style.setProperty('--ticker-seconds',sec+'s');}
-async function metadata(){try{const r=await fetch(META+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();setTitle(first(d.display_title,d.normalized_title,d.title_display,d.song,d.title,d.songtitle,d.track,d.currentSong,d.current_song,d.nowplaying,d.nowPlaying));}catch(_){if(!lastTitle)setTitle('666SOUNDsDESIGn · LYVRA · LIVE 24/7')}}
+function setTitle(v){const t=String(v||'').replace(/\s+/g,' ').trim()||'666SOUNDsDESIGn · LYVRA · LIVE 24/7';if(t===lastTitle)return;lastTitle=t;const doubled=t+'   ✦   '+t+'   ✦   ';track.textContent=doubled;const sec=Math.max(18,Math.min(42,12+doubled.length*.18));track.style.setProperty('--ticker-seconds',sec+'s');}
+async function metadata(){try{const r=await fetch(META+'?t='+Date.now(),{cache:'no-store'});if(!r.ok||!/json/i.test(r.headers.get('content-type')||''))throw new Error('meta_bad_response');const d=await r.json();const t=first(d.display_title,d.normalized_title,d.title_display,d.song,d.title,d.songtitle,d.track,d.currentSong,d.current_song,d.nowplaying,d.nowPlaying);if(!t)throw new Error('meta_empty_title');setTitle(t);metaFails=0;}catch(_){metaFails++;if(!lastTitle)setTitle('666SOUNDsDESIGn · LYVRA · LIVE 24/7')}}
 function graph(){if(ctx)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.82;data=new Uint8Array(analyser.frequencyBinCount);const src=ctx.createMediaElementSource(audio);src.connect(analyser);analyser.connect(ctx.destination);}catch(_){ctx=null;analyser=null}}
 function frame(){
   let bass=0,mid=0,high=0,energy=0,signal='unavailable';
@@ -76,30 +88,63 @@ function frame(){
   root.style.setProperty('--hue',((Date.now()/55)%360).toFixed(1)+'deg');
   raf=requestAnimationFrame(frame);
 }
+function stopFrame(){ if(raf) cancelAnimationFrame(raf); raf=0; }
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stopFrame();
+  else if(!raf) frame();
+});
 // Browser-Autoplay-Sperre ist kein Streamfehler: auf echte Benutzeraktion warten.
 let awaitingGesture=false,starting=false;
 const unlock=document.getElementById('audio-unlock');
 function showUnlock(show){unlock.hidden=!show;awaitingGesture=show;}
+const failedSources=new Set();
+function pickSource(){
+  for(const candidate of SOURCES){ if(!failedSources.has(candidate.name)) return candidate; }
+  return SOURCES[0];
+}
+function applySource(candidate, keepPosition){
+  const next=candidate.url+'?t='+Date.now();
+  if(audio.currentSrc && audio.currentSrc.indexOf(candidate.url)>-1 && keepPosition) return;
+  audio.src=next;
+}
+function withTimeout(promise, ms, label){
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=> setTimeout(()=>{ const e=new Error(label+' timeout'); e.name='TimeoutError'; reject(e); }, ms))
+  ]);
+}
 async function start(userGesture=false){
   if(starting)return;
   clearTimeout(retry);starting=true;
+  const candidate=pickSource();
   try{
-    if(!audio.src)audio.src=STREAM+'?t='+Date.now();
+    applySource(candidate,true);
     graph();
     // Im Aktivierungs-Event beide Freigaben unmittelbar anstoßen, nicht seriell abwarten.
     if(ctx&&ctx.state==='suspended')void ctx.resume().catch(()=>{});
-    await audio.play();
+    await withTimeout(audio.play(), STREAM_TIMEOUT_MS, 'play '+candidate.name);
+    if(failedSources.has(candidate.name))failedSources.delete(candidate.name);
+    streamFails=0;
+    gaveUp=false;
     showUnlock(false);
-    source.textContent='TWITCH · LIVE · 8686 MAIN → NAMED BACKUP';
+    source.textContent='TWITCH · LIVE · QUELLE '+candidate.name.toUpperCase();
   }catch(error){
     if(error&&error.name==='NotAllowedError'){
       clearTimeout(retry);
       showUnlock(true);
       source.textContent='TWITCH · AUDIO START ERFORDERLICH';
     }else{
-      showUnlock(false);
-      source.textContent='TWITCH · STREAM RECOVERY';
-      retry=setTimeout(()=>{audio.src=STREAM+'?t='+Date.now();void start()},2500);
+      failedSources.add(candidate.name);
+      streamFails++;
+      if(streamFails>=MAX_STREAM_FAILS && failedSources.size>=SOURCES.length){
+        gaveUp=true;
+        showUnlock(false);
+        source.textContent='TWITCH · STREAM NICHT ERREICHBAR · QUELLE AUSGEFALLEN';
+      }else{
+        showUnlock(false);
+        source.textContent='TWITCH · STREAM RECOVERY ('+candidate.name+', '+Math.min(99,streamFails)+'/'+MAX_STREAM_FAILS+')';
+        retry=setTimeout(()=>void start(Math.random()<0.5),RETRY_BASE_MS*Math.min(8,1+streamFails));
+      }
     }
   }finally{starting=false;}
 }
@@ -109,11 +154,30 @@ document.addEventListener('pointerdown',onGesture,{passive:true});
 document.addEventListener('touchstart',onGesture,{passive:true});
 document.addEventListener('keydown',onGesture);
 
-audio.addEventListener('playing',()=>{graph();source.textContent='TWITCH · LIVE · AUTO FAILOVER'});
-audio.addEventListener('error',()=>{source.textContent='TWITCH · STREAM RECOVERY';clearTimeout(retry);retry=setTimeout(()=>{audio.src=STREAM+'?t='+Date.now();start()},1800)});
-audio.addEventListener('stalled',()=>{source.textContent='TWITCH · STREAM STALLED · RECOVERY'});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audio.paused&&!awaitingGesture)void start()});
-metadata();setInterval(metadata,6000);start();frame();
+audio.addEventListener('playing',()=>{ graph(); if(!gaveUp) source.textContent='TWITCH · LIVE · QUELLE '+pickSource().name.toUpperCase(); });
+audio.addEventListener('error',()=>{
+  // Am Error-Event ist die ausgefallene Quelle noch nicht bekannt: die aktuelle
+  // Quelle gilt als fehlgeschlagen, bevor der nächste Versuch startet.
+  const candidate=pickSource();
+  failedSources.add(candidate.name);
+  streamFails++;
+  if(streamFails>=MAX_STREAM_FAILS && failedSources.size>=SOURCES.length){
+    gaveUp=true;
+    source.textContent='TWITCH · STREAM NICHT ERREICHBAR · QUELLEN AUSGEFALLEN';
+    return;
+  }
+  source.textContent='TWITCH · STREAM FEHLER ('+candidate.name+')';
+  clearTimeout(retry);
+  retry=setTimeout(()=>void start(),RETRY_BASE_MS*Math.min(8,1+streamFails));
+});
+audio.addEventListener('stalled',()=>{ if(!audio.paused) source.textContent='TWITCH · STREAM STALLED · RECOVERY'; });
+audio.addEventListener('waiting',()=>{ if(!audio.paused) source.textContent='TWITCH · STREAM WARTE AUF DATEN'; });
+audio.addEventListener('canplay',()=>{ if(!audio.paused) source.textContent='TWITCH · LIVE'; });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&audio.paused&&!awaitingGesture&&!gaveUp) void start(); });
+metadata();setInterval(metadata,6000);
+start();
+if(!raf) frame();
+setInterval(()=>{ if(gaveUp||!audio.paused) return; void start(); }, 30000);
 })();
 </script>
 </body>
