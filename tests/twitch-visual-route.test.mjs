@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import runtimeWorker from '../worker.js';
 
 const worker=fs.readFileSync('worker.js','utf8');
 const legacy=fs.readFileSync('workers/webradio-666soundsdesign-worker/worker.js','utf8');
@@ -9,14 +10,28 @@ const pub=fs.readFileSync('public/TWITCH/index.html','utf8');
 
 test('twitch worker mirror stays byte-identical',()=>assert.equal(worker,legacy));
 test('twitch visual root/public mirror stays byte-identical',()=>assert.equal(root,pub));
-test('twitch route is additive and has dedicated stream order',()=>{
+test('twitch route uses configured stream order before deduplicated fallbacks',async()=>{
   assert.match(worker,/isTwitchPlayerPath/);
-  assert.match(worker,/proxyTwitchStream/);
-  const start=worker.indexOf('async function proxyTwitchStream');
-  const block=worker.slice(start,start+700);
-  assert.ok(block.indexOf('my.idjstream.com:8686/stream') < block.indexOf('my.idjstream.com/666soundsdesign/stream'));
-  assert.match(block,/twitch-main-8686/);
-  assert.match(block,/twitch-backup-named/);
+  const configured = [
+    'https://configured.example/stream',
+    'http://configured.example/stream',
+    'https://my.idjstream.com:8686/stream'
+  ];
+  const attempted = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    attempted.push(url);
+    return new Response(null, {status: attempted.length < 4 ? 502 : 200});
+  };
+  try {
+    const env = { RADIO_CONFIG_KV: { get: async () => ({ primaryStreams: configured }) } };
+    const response = await runtimeWorker.fetch(new Request('https://radio.test/TWITCH/stream'), env, {});
+    assert.equal(response.status, 200);
+    assert.deepEqual(attempted, [...configured, 'http://my.idjstream.com:8686/stream']);
+    assert.equal(response.headers.get('x-active-stream-target'), 'twitch-3');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 test('twitch visual has autoplay, nowplaying and audio-reactive analyser',()=>{
   assert.match(root,/<audio[^>]+autoplay/);
