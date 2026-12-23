@@ -13,10 +13,10 @@ test('twitch route is additive and has dedicated stream order',()=>{
   assert.match(worker,/isTwitchPlayerPath/);
   assert.match(worker,/proxyTwitchStream/);
   const start=worker.indexOf('async function proxyTwitchStream');
-  const block=worker.slice(start,start+700);
+  const block=worker.slice(start,start+1000);
+  assert.ok(block.indexOf('configured.primaryStreams') < block.indexOf('order.push('));
   assert.ok(block.indexOf('my.idjstream.com:8686/stream') < block.indexOf('my.idjstream.com/666soundsdesign/stream'));
-  assert.match(block,/twitch-main-8686/);
-  assert.match(block,/twitch-backup-named/);
+  assert.match(block,/const plans = urls\.map\(\(u, i\) => \(\{ name: 'twitch-' \+ i, urls: \[u\] \}\)\);/);
 });
 test('twitch visual has autoplay, nowplaying and audio-reactive analyser',()=>{
   assert.match(root,/<audio[^>]+autoplay/);
