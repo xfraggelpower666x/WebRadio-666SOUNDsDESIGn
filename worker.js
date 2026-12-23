@@ -951,7 +951,7 @@ async function proxyTwitchStream(request, env){
   // werden nach der laeufigen Runtime-Config aufgefuellt und zuletzt probiert.
   const configured = await loadRadioRuntimeConfig(request, env);
   const order = [];
-  if (configured && Array.isArray(configured.primaryStreams)) order.push(...configured.primaryStreams);
+  if (configured && Array.isArray(configured.value.primaryStreams)) order.push(...configured.value.primaryStreams);
   order.push(
     'https://my.idjstream.com:8686/stream',
     'http://my.idjstream.com:8686/stream',
