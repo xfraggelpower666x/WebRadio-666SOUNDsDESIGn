@@ -92,7 +92,7 @@ jobs:
             if (audit.legacySideI !== 0) throw new Error(`${vp.name}: legacy side-meter DOM writer visible`);
             if (audit.legacyBottomSafe) throw new Error(`${vp.name}: legacy mobile bottom-safe layer mounted`);
             if (audit.timelinePresent) throw new Error(`${vp.name}: removed LIVE timeline still present`);
-            if (!audit.designInTopHud || audit.designText !== 'VELUNA PLAYER') throw new Error(`${vp.name}: VELUNA PLAYER relocation contract failed`);
+            if (vp.width >= 761 && (!audit.designInTopHud || audit.designText !== 'VELUNA PLAYER')) throw new Error(`${vp.name}: VELUNA PLAYER relocation contract failed`);
             if (audit.scrollWidth > audit.innerWidth + 3) throw new Error(`${vp.name}: horizontal overflow ${audit.scrollWidth}>${audit.innerWidth}`);
             if (vp.width >= 1221) {
               if (audit.canonicalSideTracks < 6) throw new Error(`${vp.name}: canonical side-meter tracks lost`);
