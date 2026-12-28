@@ -78,7 +78,18 @@ test('L-FX and R-FX restore historical persistence keys and proportional expansi
 });
 
 test('desktop resizing preserves geometry instead of forcing viewport-height clipping', () => {
-  assert.match(css, /min-height:max\(100dvh,820px\)!important/);
+  const desktopStart = css.indexOf('@media(min-width:761px){');
+  assert.notEqual(desktopStart, -1);
+  for (const selector of [
+    'html.pc-fixed-canvas body[data-veluna-page="main"]>.frame-stage',
+    'body[data-veluna-page="main"] .frame-stage',
+  ]) {
+    const start = css.indexOf(`${selector}{`, desktopStart);
+    assert.notEqual(start, -1);
+    const rule = css.slice(start + selector.length + 1).split('}')[0];
+    assert.match(rule, /height:100dvh!important;min-height:0!important;max-height:none!important/);
+    assert.match(rule, /overflow-y:auto!important/);
+  }
   assert.match(css, /height:auto!important;min-height:808px!important;max-height:none!important/);
   assert.match(css, /overflow-y:auto!important/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(150px,190px\)!important/);
