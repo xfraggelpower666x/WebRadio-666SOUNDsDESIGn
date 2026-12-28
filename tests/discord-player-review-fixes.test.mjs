@@ -10,56 +10,58 @@ test('Discord player runtime mirrors remain byte-identical', () => {
 });
 
 test('Discord requests time out through response-body parsing', () => {
-  const start = root.indexOf('  async function postJson(');
-  const end = root.indexOf('  function ensureStyle()', start);
+  const start = root.indexOf('  function fetchWithTimeout(');
+  const end = root.indexOf('  function lifecycleIsCurrent', start);
   const block = root.slice(start, end);
   const bodyRead = block.indexOf('response.json()');
-  const race = block.indexOf('Promise.race([request, timeout])');
-  assert.ok(bodyRead >= 0 && bodyRead < race);
-  assert.ok(block.includes('setTimeout(function () {'));
+  const resolution = block.indexOf('resolve({ response: response, data: data })');
+  assert.ok(bodyRead >= 0 && bodyRead < resolution);
+  assert.ok(block.includes("timer = setTimeout(function () { cancelRequest('timeout'); }, limit)"));
   assert.ok(block.includes('controller.abort()'));
-  assert.ok(block.includes('clearTimeout(timeoutId)'));
+  assert.ok(block.includes('clearTimeout(timer)'));
+  assert.ok(block.includes('releaseFetchController(controllerId, entry)'));
 });
 
 test('delivery outcomes distinguish skipped, partial, and successful sends', () => {
-  const outcomeStart = root.indexOf('  function discordDeliveryOutcome(');
-  const outcomeEnd = root.indexOf('  /*', outcomeStart);
+  const outcomeStart = root.indexOf('  function deliverySummary(');
+  const outcomeEnd = root.indexOf('  function releaseFetchController', outcomeStart);
   const outcome = root.slice(outcomeStart, outcomeEnd);
   assert.ok(outcome.includes('data.skipped === true'));
-  assert.ok(outcome.includes('data.partial === true'));
-  assert.ok(outcome.includes('delivery.partial === true'));
-  assert.ok(outcome.includes('failed > 0'));
-  assert.ok(outcome.includes('delivered === 0'));
-  assert.ok(outcome.includes('delivered < count'));
+  assert.ok(outcome.includes("data.reason === 'unchanged'"));
+  assert.ok(outcome.includes('data.partial === true || data.led === \'warning\' || okCount !== deliveries.length'));
+  assert.ok(outcome.includes('summary.sent = okCount > 0'));
+  assert.ok(outcome.includes('summary.warning = data.partial === true'));
   const messageStart = root.indexOf('  async function sendMessageFromOverlay()');
   const messageEnd = root.indexOf('  async function sendNowPlayingFromOverlay()', messageStart);
   const message = root.slice(messageStart, messageEnd);
-  assert.ok(message.includes("if (outcome === 'success')"));
-  assert.ok(message.includes('Text bleibt erhalten'));
-  assert.ok(root.includes("dispatch('s666:discord-state', { phase: discordDeliveryOutcome(data)"));
+  assert.ok(message.includes('if (summary.skipped || !summary.sent)'));
+  assert.ok(message.includes('if (discordDraftRevision === inputRevision && discordDraftState === inputSnapshot)'));
+  assert.ok(root.includes("summary.warning ? 'warning' : 'success'"));
 });
 
 test('watcher only records a changed track after a successful post or known dedupe', () => {
   const start = root.indexOf('  function scheduleWatcher(');
   const end = root.indexOf('  function loadScriptOnce(', start);
   const watcher = root.slice(start, end);
-  const post = watcher.indexOf('await postTrackIfChanged(false)');
+  const post = watcher.indexOf("await postTrackIfChanged(false, 'watcher-track-change')");
   const commit = watcher.indexOf('lastTrackKey = current;');
   assert.ok(post >= 0 && commit > post);
-  assert.ok(watcher.includes("discordDeliveryOutcome(result) === 'success' || result.reason === 'unchanged'"));
-  assert.ok(root.includes("if (discordDeliveryOutcome(result) === 'success') lastPostedKey = key"));
+  assert.ok(watcher.includes("(summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged')"));
+  assert.ok(root.includes("(summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged'))) lastPostedKey = key"));
 });
 
 test('script loader resolves only loaded nodes and removes failed nodes for retry', () => {
   const start = root.indexOf('  function loadScriptOnce(');
   const end = root.indexOf('  function ensureVelunaMessengerOverlay()', start);
   const loader = root.slice(start, end);
-  assert.ok(loader.includes('if (scriptLoads[id]) return scriptLoads[id]'));
-  assert.ok(loader.includes("script.getAttribute('data-s666-script-loaded') === '1'"));
+  assert.ok(loader.includes('if (pending.source === requestedSource && pending.forceRecovery === Boolean(forceRecovery)) return pending.promise'));
+  assert.ok(loader.includes("script.dataset.s666Loaded === '1'"));
   assert.ok(loader.includes("script.readyState === 'loaded' || script.readyState === 'complete'"));
-  assert.ok(loader.includes("script.setAttribute('data-s666-script-loaded', '1')"));
-  assert.ok(loader.includes("if (script.parentNode) script.parentNode.removeChild(script)"));
-  assert.ok(loader.includes('delete scriptLoads[id]'));
+  assert.ok(loader.includes("script.dataset.s666Loaded = '1'"));
+  assert.ok(loader.includes('if (entry.createdByAddon && script && script.parentNode) script.parentNode.removeChild(script)'));
+  assert.ok(loader.includes('removeBrokenScript();'));
+  assert.ok(loader.includes('clearScriptLoadEntry(id, entry)'));
+  assert.ok(root.includes('if (scriptLoads[id] === entry) delete scriptLoads[id]'));
 });
 
 test('Discord requests retain same-origin endpoints and credentials', () => {
