@@ -13,8 +13,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: repair/ui-owner-continuity-20260818
 
       - uses: actions/setup-node@v4
         with:
