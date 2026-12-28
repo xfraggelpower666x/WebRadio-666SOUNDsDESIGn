@@ -100,6 +100,28 @@ test('iPhone zero-sample WebAudio frames never masquerade as genuine signal',()=
  assert.ok(x.window.S666AudioLevels.getDiagnostics().lastGenuinePublish>0);
 });
 
+test('zero frequency bins recover genuine FFT bands from a non-silent analyser waveform',()=>{
+ const x=fixture();x.subscribe();x.tick();
+ const frequencyData=new Uint8Array(512);
+ const waveform=Uint8Array.from({length:1024},(_,i)=>Math.round(128+60*Math.sin(2*Math.PI*440*i/48000)));
+ assert.equal(x.window.S666AudioLevels.recoverFrequencyData(frequencyData,waveform),true);
+ assert.ok(frequencyData.some(value=>value>0));
+ x.window.S666AudioLevels.publish(x.audio,{fftSize:1024},frequencyData,48000,'running');
+ assert.equal(x.messages.at(-1).data.playing,true);
+ assert.ok(x.messages.at(-1).data.energy>0);
+ assert.ok(x.messages.at(-1).data.mid>x.messages.at(-1).data.bass);
+});
+
+test('waveform recovery keeps analyser silence at zero and does not replace existing FFT data',()=>{
+ const x=fixture();
+ const frequencyData=new Uint8Array(512);
+ assert.equal(x.window.S666AudioLevels.recoverFrequencyData(frequencyData,new Uint8Array(1024).fill(128)),false);
+ assert.equal(frequencyData.some(value=>value>0),false);
+ frequencyData[4]=27;
+ assert.equal(x.window.S666AudioLevels.recoverFrequencyData(frequencyData,new Uint8Array(1024).fill(220)),false);
+ assert.equal(frequencyData[4],27);
+});
+
 test('synthetic fallback has its own message type and never impersonates real audio',()=>{
  const x=fixture();x.subscribe();x.tick();
  const realZero=new Uint8Array(512);
