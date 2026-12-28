@@ -39,6 +39,19 @@ test('delivery outcomes distinguish skipped, partial, and successful sends', () 
   assert.ok(root.includes("phase: summary.skipped ? 'skipped' : (summary.warning ? 'partial' : 'success')"));
 });
 
+test('settings reconciliation preserves the active draft and skipped delivery is warned', () => {
+  assert.ok(root.includes('var directSettingsDraftActive = false'));
+  assert.ok(root.includes('syncDirectSettingsUi(true)'));
+  assert.ok(root.includes('var preserveDraft = directSettingsDraftActive && resetDraft !== true'));
+  assert.ok(root.includes('if (label && !preserveDraft) label.value = category.label'));
+  assert.ok(root.includes('if (webhook && !preserveDraft) webhook.value = category.webhook'));
+  assert.ok(root.includes('directSettingsDraftActive = true'));
+  const outcomeStart = root.indexOf('  function deliverySummary(');
+  const outcomeEnd = root.indexOf('  function releaseFetchController', outcomeStart);
+  const outcome = root.slice(outcomeStart, outcomeEnd);
+  assert.ok(outcome.includes('summary.skipped = true;\n      summary.warning = true'));
+});
+
 test('watcher only records a changed track after a successful post or known dedupe', () => {
   const start = root.indexOf('  function scheduleWatcher(');
   const end = root.indexOf('  function loadScriptOnce(', start);
