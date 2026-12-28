@@ -54,6 +54,8 @@ test('VELUNA navigation lives in top panel and live runtime timeline is removed'
   assert.ok(veluna > 0 && veluna < topHudEnd);
   assert.doesNotMatch(index, /timeline-wrap desktop-only|id="currentTimeText"|id="timelineProgress"|id="durationText"/);
   assert.match(index, /DNA PULSE<\/span><b>0%<\/b>/);
+  assert.match(stage, /ensureCanonicalTopHud/);
+  assert.match(css, /#mffApp>\.top-hud/);
 });
 
 test('system panel actions bind to existing canonical systems', () => {
@@ -80,6 +82,9 @@ test('desktop resizing preserves geometry instead of forcing viewport-height cli
   assert.match(css, /height:auto!important;min-height:808px!important;max-height:none!important/);
   assert.match(css, /overflow-y:auto!important/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(150px,190px\)!important/);
+  assert.match(css, /html\.pc-fixed-canvas body\[data-veluna-page="main"\]>\.frame-stage\{display:block!important/);
+  assert.match(css, /html\.pc-fixed-canvas body\[data-veluna-page="main"\] \.frame-stage \.side-meter\.left/);
+  assert.match(css, /html\.pc-fixed-canvas body\[data-veluna-page="main"\] \.frame-stage \.side-meter\.right/);
 });
 
 test('real analyser visual headroom is calmer without touching audio routing', () => {

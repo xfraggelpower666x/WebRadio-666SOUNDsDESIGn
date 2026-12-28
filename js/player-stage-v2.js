@@ -313,7 +313,16 @@
     driveStatus(bus,level,peak);driveReactiveVisuals(bus,level,peak,pulse,bands);requestAnimationFrame(consumeMeterBus);
   }
 
-  function normalizeUi(){ensureActionButtons();bindSystemPanelActions();bindAddonFxToggles();ensureMainHeader();renderDesktopNowPlaying();renderMobileNowPlaying();}
+  function ensureCanonicalTopHud(){
+    if(q('.top-hud'))return;
+    var app=q('#mffApp');
+    if(!app||q('.top-hud'))return;
+    var top=document.createElement('header');
+    top.className='top-hud';
+    top.innerHTML='<div class="status-cluster"><div class="systempanel-group systempanel-right"><a id="playerDesignSwitch" class="status-chip player-design-switch player-design-switch-top" href="/veluna" aria-label="Zum VELUNA Player wechseln" title="VELUNA Player öffnen"><span class="status-code">VELUNA PLAYER</span></a></div></div>';
+    app.appendChild(top);
+  }
+  function normalizeUi(){ensureActionButtons();bindSystemPanelActions();bindAddonFxToggles();ensureCanonicalTopHud();ensureMainHeader();renderDesktopNowPlaying();renderMobileNowPlaying();}
   function scheduleNormalize(){if(state.normalizeQueued)return;state.normalizeQueued=true;requestAnimationFrame(function(){state.normalizeQueued=false;normalizeUi();});}
   function boot(){
     installTouchFeedback();state.metadata=Object.assign(state.metadata,readDomMetadata());normalizeUi();sidePanel('left');sidePanel('right');
