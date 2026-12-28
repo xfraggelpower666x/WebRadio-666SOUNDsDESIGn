@@ -103,13 +103,26 @@ test('iPhone zero-sample WebAudio frames never masquerade as genuine signal',()=
 test('zero frequency bins recover genuine FFT bands from a non-silent analyser waveform',()=>{
  const x=fixture();x.subscribe();x.tick();
  const frequencyData=new Uint8Array(512);
- const waveform=Uint8Array.from({length:1024},(_,i)=>Math.round(128+60*Math.sin(2*Math.PI*440*i/48000)));
+ const waveform=Uint8Array.from({length:1024},(_,i)=>Math.round(128+60*Math.sin(2*Math.PI*9*i/1024)));
  assert.equal(x.window.S666AudioLevels.recoverFrequencyData(frequencyData,waveform),true);
  assert.ok(frequencyData.some(value=>value>0));
  x.window.S666AudioLevels.publish(x.audio,{fftSize:1024},frequencyData,48000,'running');
  assert.equal(x.messages.at(-1).data.playing,true);
  assert.ok(x.messages.at(-1).data.energy>0);
  assert.ok(x.messages.at(-1).data.mid>x.messages.at(-1).data.bass);
+});
+
+test('quiet broadband waveform recovery uses the analyser decibel range',()=>{
+ const x=fixture();x.subscribe();x.tick();
+ assert.match(player,/recoverFrequencyData\(frequencyData,timeDomainData,analyser\.minDecibels,analyser\.maxDecibels\)/);
+ const frequencyData=new Uint8Array(512);
+ let state=0x12345678;
+ const waveform=Uint8Array.from({length:1024},()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return 128+(state&1?1:-1)});
+ assert.equal(x.window.S666AudioLevels.recoverFrequencyData(frequencyData,waveform,-92,-18),true);
+ assert.ok(frequencyData.some(value=>value>0));
+ x.window.S666AudioLevels.publish(x.audio,{fftSize:1024},frequencyData,48000,'running');
+ assert.equal(x.messages.at(-1).data.playing,true);
+ assert.ok(x.messages.at(-1).data.energy>0);
 });
 
 test('waveform recovery rejects DC-offset-only frames as silence',()=>{
