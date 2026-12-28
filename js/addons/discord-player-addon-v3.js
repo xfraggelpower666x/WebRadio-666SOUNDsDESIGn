@@ -1,7 +1,6 @@
 /*
  * 666SOUNDsDESIGn Discord Shooter + Veluna Messenger + shared visual bridge.
- * Discord transport defaults to the verified same-origin Worker routes with server-side webhook secrets.
- * Webhook URLs remain server-side in Worker secrets. Direct local transport is retained only as an explicit emergency fallback.
+ * Discord transport uses same-origin Worker routes with server-side webhook secrets.
  * Veluna messenger continues to use the authoritative /api/player-alert/* backend.
  * Repair v5.1: restore verified July Worker transport while preserving modern lifecycle, timeout and remount repairs.
  */
@@ -59,13 +58,8 @@
   var directPlaybackStarted = false;
   var directPlayingBridgeInstalled = false;
 
-  function runtimeConfig() {
-    return window.S666_DISCORD_PLAYER_CONFIG && typeof window.S666_DISCORD_PLAYER_CONFIG === 'object'
-      ? window.S666_DISCORD_PLAYER_CONFIG : {};
-  }
-
   function transportMode() {
-    return clean(runtimeConfig().transport || 'worker', 24).toLowerCase() === 'direct' ? 'direct' : 'worker';
+    return 'worker';
   }
 
   function defaultDirectSettings() {
@@ -542,11 +536,9 @@
     if (activeRequestId) throw new Error('discord_request_in_flight');
     var requestId = ++requestSequence;
     var requestLifecycle = lifecycleGeneration;
-    var direct = transportMode() === 'direct' && /^\/api\/discord\/(message|manual|nowplaying)$/.test(String(path || ''));
     activeRequestId = requestId;
-    dispatch('s666:discord-state', { phase: 'sending', path: path, transport: direct ? 'direct-local' : 'worker', requestId: requestId });
+    dispatch('s666:discord-state', { phase: 'sending', path: path, transport: 'worker', requestId: requestId });
     try {
-      var requestUrl = path;
       var requestOptions = {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -554,42 +546,18 @@
         cache: 'no-store',
         body: JSON.stringify(payload || {})
       };
-      var directCategoryState = null;
-      if (direct) {
-        var settings = loadDirectSettings();
-        var targetId = directTargetId(path, payload, settings);
-        directCategoryState = directCategory(settings, targetId);
-        if (!directCategoryState.webhook) throw new Error('Discord-Ziel fehlt – ZIELE öffnen');
-        requestUrl = directCategoryState.webhook + (directCategoryState.webhook.indexOf('?') >= 0 ? '&' : '?') + 'wait=true';
-        requestOptions.credentials = 'omit';
-        requestOptions.body = JSON.stringify(directDiscordPayload(path, payload, directCategoryState));
-      }
-      var packet = await fetchWithTimeout(requestUrl, requestOptions, REQUEST_TIMEOUT_MS);
+      var packet = await fetchWithTimeout(path, requestOptions, REQUEST_TIMEOUT_MS);
       if (!lifecycleIsCurrent(requestLifecycle) || activeRequestId !== requestId) throw staleLifecycleError();
       var response = packet.response;
-      var responseData = packet.data && typeof packet.data === 'object' ? packet.data : {};
-      var data = responseData;
-      if (direct) {
-        if (!response.ok) throw new Error(directErrorMessage(response, responseData));
-        data = {
-          ok: true,
-          sent: true,
-          accepted: true,
-          direct: true,
-          target: directCategoryState.id,
-          targetLabel: directCategoryState.label,
-          __httpStatus: response.status
-        };
-      } else {
-        data.__httpStatus = response.status;
-        if (!response.ok || data.ok !== true) throw new Error(clean(data.error || data.message || ('HTTP ' + response.status), 300));
-      }
+      var data = packet.data && typeof packet.data === 'object' ? packet.data : {};
+      data.__httpStatus = response.status;
+      if (!response.ok || data.ok !== true) throw new Error(clean(data.error || data.message || ('HTTP ' + response.status), 300));
       var summary = deliverySummary(data);
-      dispatch('s666:discord-state', { phase: summary.warning ? 'warning' : 'success', path: path, transport: direct ? 'direct-local' : 'worker', data: data, summary: summary, requestId: requestId });
+      dispatch('s666:discord-state', { phase: summary.warning ? 'warning' : 'success', path: path, transport: 'worker', data: data, summary: summary, requestId: requestId });
       return data;
     } catch (error) {
       if (!lifecycleIsCurrent(requestLifecycle) || activeRequestId !== requestId || isStaleLifecycleError(error)) throw staleLifecycleError();
-      dispatch('s666:discord-state', { phase: 'error', path: path, transport: direct ? 'direct-local' : 'worker', error: error && error.message ? error.message : String(error), requestId: requestId });
+      dispatch('s666:discord-state', { phase: 'error', path: path, transport: 'worker', error: error && error.message ? error.message : String(error), requestId: requestId });
       throw error;
     } finally {
       if (activeRequestId === requestId) activeRequestId = 0;
@@ -929,16 +897,14 @@
   async function messagePost(message) {
     if (typeof message === 'string' && clean(message, 1800)) {
       if (activeRequestId) return requestBusyResult('message');
-      var settings = loadDirectSettings();
-      return postJson('/api/discord/message', Object.assign(readTrackFromDom(), { message: clean(message, 1800), manual: true, directTarget: transportMode() === 'direct' ? settings.selectedTarget : undefined }));
+      return postJson('/api/discord/message', Object.assign(readTrackFromDom(), { message: clean(message, 1800), manual: true }));
     }
     return openMessageOverlay();
   }
 
   async function manualPost() {
     if (activeRequestId) return requestBusyResult('manual');
-    var settings = loadDirectSettings();
-    return postJson('/api/discord/manual', Object.assign(readTrackFromDom(), { manual: true, directTarget: transportMode() === 'direct' ? settings.selectedTarget : undefined }));
+    return postJson('/api/discord/manual', Object.assign(readTrackFromDom(), { manual: true }));
   }
 
   async function postTrackIfChanged(force, reason, directTarget) {

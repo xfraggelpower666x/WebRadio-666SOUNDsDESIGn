@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const root = fs.readFileSync('js/addons/discord-player-addon-v3.js', 'utf8');
 const mirror = fs.readFileSync('public/js/addons/discord-player-addon-v3.js', 'utf8');
@@ -64,9 +65,45 @@ test('script loader resolves only loaded nodes and removes failed nodes for retr
   assert.ok(root.includes('if (scriptLoads[id] === entry) delete scriptLoads[id]'));
 });
 
-test('Discord requests retain same-origin endpoints and credentials', () => {
-  for (const endpoint of ['/api/discord/message', '/api/discord/manual', '/api/discord/nowplaying']) {
-    assert.ok(root.includes(endpoint), endpoint);
+test('Discord requests use Worker endpoints and same-origin credentials regardless of local settings', async () => {
+  for (const source of [root, mirror]) {
+    for (const [transport, hasTarget] of [[undefined, false], ['direct', false], ['direct', true]]) {
+      const calls = [];
+      const stored = hasTarget ? JSON.stringify({
+        migrated: true,
+        categories: [{ id: 'main', webhook: 'https://discord.com/api/webhooks/123/example' }]
+      }) : null;
+      const document = {
+        readyState: 'loading',
+        addEventListener() {},
+        querySelector(selector) { return selector === '#trackTitle' ? { textContent: 'Test track' } : null; }
+      };
+      const window = {
+        S666_DISCORD_PLAYER_CONFIG: { transport },
+        addEventListener() {},
+        dispatchEvent() {}
+      };
+      vm.runInNewContext(source, {
+        window, document,
+        location: { origin: 'https://radio.example', pathname: '/' },
+        localStorage: { length: 0, getItem() { return stored; }, setItem() {} },
+        fetch: async (url, options) => {
+          calls.push({ url, options });
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        },
+        setTimeout, clearTimeout, AbortController
+      });
+      const addon = window.S666DiscordPlayerAddonV3;
+      assert.equal(addon.transportMode(), 'worker');
+      await addon.messagePost('Hello');
+      await addon.manualPost();
+      await addon.postTrackIfChanged(true, 'test');
+      await addon.checkStatus();
+      assert.deepEqual(calls.map(call => call.url.split('?')[0]), [
+        '/api/discord/message', '/api/discord/manual', '/api/discord/nowplaying', '/api/discord/status'
+      ]);
+      for (const call of calls) assert.equal(call.options.credentials, 'same-origin');
+      assert.equal(JSON.parse(calls[0].options.body).message, 'Hello');
+    }
   }
-  assert.ok(root.includes("credentials: 'same-origin'"));
 });
