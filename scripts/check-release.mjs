@@ -184,6 +184,8 @@ for (const addon of ["radio-admin-config-addon.js", "discord-notify-addon-v3.js"
   const mirror = await readFile(new URL(`workers/webradio-666soundsdesign-worker/worker-addons/${addon}`, rootUrl));
   if (!canonical.equals(mirror)) throw new Error(`legacy worker addon mirror drift: ${addon}`);
 }
+const legacyWrangler = await readFile(new URL("workers/webradio-666soundsdesign-worker/wrangler.jsonc", rootUrl), "utf8");
+if (!legacyWrangler.includes('"directory": "../../public"')) throw new Error("legacy worker assets directory must point to ../../public");
 
 if (packageJson.version !== release.version) throw new Error("package/release version drift");
 const versionCore = await readFile(new URL("js/version-core.js", rootUrl), "utf8");
