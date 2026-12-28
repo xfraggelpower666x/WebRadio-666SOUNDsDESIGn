@@ -16,7 +16,9 @@
   var lastVisualTrackKey = '';
   var lastStreamCover = '';
   var trackCoverUntil = 0;
+  var scriptLoads = Object.create(null);
   var MSG_MAX = 240;
+  var DISCORD_REQUEST_TIMEOUT_MS = 15000;
   var TRACK_COVER_MS = 15000;
   var STREAM_FALLBACK_COVER = '/assets/veluna/covers/veluna-stream-fallback.webp?v=veluna-v1212';
 
@@ -77,6 +79,25 @@
     try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (_) {}
   }
 
+  function discordDeliveryOutcome(data) {
+    if (data.skipped === true) return 'skipped';
+    var delivery = data.discord && typeof data.discord === 'object' ? data.discord : data;
+    var results = Array.isArray(delivery.results) ? delivery.results : [];
+    var delivered = Number(delivery.delivered);
+    var failed = Number(delivery.failed);
+    var count = Number(delivery.count);
+    var privateTrack = data.privateTrack;
+    if (data.partial === true || delivery.partial === true || failed > 0 || results.some(function (item) { return item && item.ok === false; })) return 'partial';
+    if (privateTrack && privateTrack.configured === true) {
+      if (privateTrack.ok === false) return 'partial';
+      if (privateTrack.ok === true) return 'success';
+    }
+    if (Number.isFinite(delivered) && delivered === 0) return 'skipped';
+    if (Number.isFinite(count) && count > 0 && Number.isFinite(delivered) && delivered < count) return 'partial';
+    if (data.skippedMain === true) return 'skipped';
+    return 'success';
+  }
+
   /*
    * Shared protected-action contract.
    * Discord webhook sends intentionally remain public same-origin requests;
@@ -100,22 +121,40 @@
     if (inFlight) throw new Error('discord_request_in_flight');
     inFlight = true;
     dispatch('s666:discord-state', { phase: 'sending', path: path });
+    var controller = null;
+    var timeoutId = 0;
     try {
-      var response = await fetch(path, {
+      controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var requestOptions = {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         credentials: 'same-origin',
         cache: 'no-store',
         body: JSON.stringify(payload || {})
+      };
+      if (controller) requestOptions.signal = controller.signal;
+      var request = fetch(path, requestOptions).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          return { response: response, data: data };
+        });
       });
-      var data = await response.json().catch(function () { return {}; });
+      var timeout = new Promise(function (_, reject) {
+        timeoutId = setTimeout(function () {
+          if (controller) controller.abort();
+          reject(new Error('discord_request_timeout'));
+        }, DISCORD_REQUEST_TIMEOUT_MS);
+      });
+      var result = await Promise.race([request, timeout]);
+      var response = result.response;
+      var data = result.data;
       if (!response.ok || data.ok !== true) throw new Error(clean(data.error || data.message || ('HTTP ' + response.status), 300));
-      dispatch('s666:discord-state', { phase: 'success', path: path, data: data });
+      dispatch('s666:discord-state', { phase: discordDeliveryOutcome(data), path: path, data: data });
       return data;
     } catch (error) {
       dispatch('s666:discord-state', { phase: 'error', path: path, error: error && error.message ? error.message : String(error) });
       throw error;
     } finally {
+      clearTimeout(timeoutId);
       inFlight = false;
     }
   }
@@ -248,9 +287,16 @@
     if (button) button.disabled = true;
     setDiscordOverlayStatus('Wird gesendet …', 'sending');
     try {
-      await postJson('/api/discord/message', Object.assign(readTrackFromDom(), { message: message }));
-      if (input) input.value = '';
-      setDiscordOverlayStatus('✓ Erfolgreich an Discord gesendet', 'ok');
+      var result = await postJson('/api/discord/message', Object.assign(readTrackFromDom(), { message: message }));
+      var outcome = discordDeliveryOutcome(result);
+      if (outcome === 'success') {
+        if (input) input.value = '';
+        setDiscordOverlayStatus('✓ Erfolgreich an Discord gesendet', 'ok');
+      } else if (outcome === 'partial') {
+        setDiscordOverlayStatus('⚠ Nachricht nur teilweise gesendet; Text bleibt erhalten', 'error');
+      } else {
+        setDiscordOverlayStatus('⚠ Nachricht wurde nicht gesendet; Text bleibt erhalten', 'error');
+      }
     } catch (error) {
       setDiscordOverlayStatus('✗ Versand fehlgeschlagen: ' + clean(error && error.message, 180), 'error');
     } finally {
@@ -263,8 +309,11 @@
     if (button) button.disabled = true;
     setDiscordOverlayStatus('Now Playing wird gesendet …', 'sending');
     try {
-      await postTrackIfChanged(true);
-      setDiscordOverlayStatus('✓ Now Playing erfolgreich gesendet', 'ok');
+      var result = await postTrackIfChanged(true);
+      var outcome = discordDeliveryOutcome(result);
+      if (outcome === 'success') setDiscordOverlayStatus('✓ Now Playing erfolgreich gesendet', 'ok');
+      else if (outcome === 'partial') setDiscordOverlayStatus('⚠ Now Playing nur teilweise gesendet', 'error');
+      else setDiscordOverlayStatus('⚠ Now Playing wurde nicht gesendet', 'error');
     } catch (error) {
       setDiscordOverlayStatus('✗ Now Playing fehlgeschlagen: ' + clean(error && error.message, 180), 'error');
     } finally {
@@ -286,7 +335,7 @@
     var key = trackKey(data);
     if (!key || (key === lastPostedKey && !force)) return { ok: true, skipped: true, reason: 'unchanged' };
     var result = await postJson('/api/discord/nowplaying', data);
-    lastPostedKey = key;
+    if (discordDeliveryOutcome(result) === 'success') lastPostedKey = key;
     return result;
   }
 
@@ -307,24 +356,43 @@
     watcherTimer = setTimeout(async function () {
       var current = trackKey(readTrackFromDom());
       if (current && current !== lastTrackKey) {
-        lastTrackKey = current;
-        try { await postTrackIfChanged(false); } catch (_) {}
+        try {
+          var result = await postTrackIfChanged(false);
+          if (discordDeliveryOutcome(result) === 'success' || result.reason === 'unchanged') lastTrackKey = current;
+        } catch (_) {}
       }
       scheduleWatcher(document.hidden ? 30000 : 8000);
     }, delay);
   }
 
   function loadScriptOnce(id, src) {
-    return new Promise(function (resolve, reject) {
-      if (document.getElementById(id)) return resolve();
-      var script = document.createElement('script');
-      script.id = id;
-      script.src = src;
-      script.async = false;
-      script.onload = function () { resolve(); };
-      script.onerror = function () { reject(new Error('script_load_failed:' + src)); };
-      document.head.appendChild(script);
-    });
+    if (scriptLoads[id]) return scriptLoads[id];
+    var script = document.getElementById(id);
+    if (script && (script.getAttribute('data-s666-script-loaded') === '1' || script.readyState === 'loaded' || script.readyState === 'complete')) {
+      return Promise.resolve();
+    }
+    if (script && script.parentNode) script.parentNode.removeChild(script);
+    script = document.createElement('script');
+    script.id = id;
+    script.src = src;
+    script.async = false;
+    script.setAttribute('data-s666-loader-owned', '1');
+    var resolveLoad;
+    var rejectLoad;
+    var loadPromise = new Promise(function (resolve, reject) { resolveLoad = resolve; rejectLoad = reject; });
+    scriptLoads[id] = loadPromise;
+    script.onload = function () {
+      script.setAttribute('data-s666-script-loaded', '1');
+      delete scriptLoads[id];
+      resolveLoad();
+    };
+    script.onerror = function () {
+      if (script.parentNode) script.parentNode.removeChild(script);
+      delete scriptLoads[id];
+      rejectLoad(new Error('script_load_failed:' + src));
+    };
+    document.head.appendChild(script);
+    return loadPromise;
   }
 
   function ensureVelunaMessengerOverlay() {
