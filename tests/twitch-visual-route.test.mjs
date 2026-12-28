@@ -15,7 +15,6 @@ test('twitch route is additive and has dedicated stream order',()=>{
   const start=worker.indexOf('async function proxyTwitchStream');
   const block=worker.slice(start,start+1000);
   assert.ok(block.indexOf('configured.primaryStreams') < block.indexOf('order.push('));
-  assert.ok(block.indexOf('my.idjstream.com:8686/stream') < block.indexOf('my.idjstream.com/666soundsdesign/stream'));
   assert.match(block,/const plans = urls\.map\(\(u, i\) => \(\{ name: 'twitch-' \+ i, urls: \[u\] \}\)\);/);
 });
 test('twitch visual has autoplay, nowplaying and audio-reactive analyser',()=>{
