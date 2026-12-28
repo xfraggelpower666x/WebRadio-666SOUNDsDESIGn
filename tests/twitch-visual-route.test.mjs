@@ -14,7 +14,8 @@ test('twitch route is additive and has dedicated stream order',()=>{
   assert.match(worker,/proxyTwitchStream/);
   const start=worker.indexOf('async function proxyTwitchStream');
   const block=worker.slice(start,start+1000);
-  assert.ok(block.indexOf('configured.primaryStreams') < block.indexOf('order.push('));
+  assert.match(block,/order\.push\(\.\.\.configured\.value\.primaryStreams\)/);
+  assert.ok(block.indexOf('configured.value.primaryStreams') < block.indexOf('order.push('));
   assert.match(block,/const plans = urls\.map\(\(u, i\) => \(\{ name: 'twitch-' \+ i, urls: \[u\] \}\)\);/);
 });
 test('twitch visual has autoplay, nowplaying and audio-reactive analyser',()=>{
