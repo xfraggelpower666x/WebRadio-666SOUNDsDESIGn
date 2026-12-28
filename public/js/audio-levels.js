@@ -8,13 +8,16 @@
     window.parent.postMessage({ type: 'lyvra:audio:levels', version: 1, sequence: ++sequence, playing, ...bands }, subscriber);
   }
   const zero = { bass: 0, mid: 0, high: 0, energy: 0 };
-  function recoverFrequencyData(frequencyData, timeDomainData) {
+  function recoverFrequencyData(frequencyData, timeDomainData, minDecibels = -100, maxDecibels = -30) {
     const size = timeDomainData?.length;
-    if (!frequencyData?.length || !size || (size & (size - 1)) !== 0 || frequencyData.length < size / 2 || frequencyData.some(value => value > 0)) return false;
+    if (!frequencyData?.length || !size || (size & (size - 1)) !== 0 || frequencyData.length < size / 2 || frequencyData.some(value => value > 0) || !Number.isFinite(minDecibels) || !Number.isFinite(maxDecibels) || maxDecibels <= minDecibels) return false;
     const real = new Float64Array(size), imaginary = new Float64Array(size);
+    let mean = 0;
+    for (let i = 0; i < size; i++) mean += (timeDomainData[i] - 128) / 128;
+    mean /= size;
     let windowSum = 0, signalPower = 0;
     for (let i = 0; i < size; i++) {
-      const sample = (timeDomainData[i] - 128) / 128;
+      const sample = (timeDomainData[i] - 128) / 128 - mean;
       const window = 0.5 * (1 - Math.cos(2 * Math.PI * i / (size - 1)));
       real[i] = sample * window;
       windowSum += window;
@@ -51,7 +54,8 @@
     }
     for (let i = 0; i < frequencyData.length; i++) {
       const amplitude = Math.hypot(real[i], imaginary[i]) * 2 / windowSum;
-      frequencyData[i] = Math.min(255, Math.round(amplitude * 255));
+      const decibels = 20 * Math.log10(amplitude);
+      frequencyData[i] = Math.max(0, Math.min(255, Math.round((decibels - minDecibels) * 255 / (maxDecibels - minDecibels))));
     }
     return frequencyData.some(value => value > 0);
   }

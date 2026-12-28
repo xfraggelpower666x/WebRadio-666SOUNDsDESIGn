@@ -94,7 +94,7 @@ function visualizer(){
     lastWaveformRms=Math.sqrt(power/timeDomainData.length);
     lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
     if(!lastFrequencyPeak){
-      window.S666AudioLevels?.recoverFrequencyData(frequencyData,timeDomainData);
+      window.S666AudioLevels?.recoverFrequencyData(frequencyData,timeDomainData,analyser.minDecibels,analyser.maxDecibels);
       lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
     }
     hasRealSignal=!audioWaiting&&!audio.muted&&audio.volume>0&&audio.readyState>=3&&lastFrequencyPeak>0;
