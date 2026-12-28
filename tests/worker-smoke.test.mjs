@@ -66,6 +66,49 @@ test("runtime configuration is read from static assets", async () => {
   assert.equal(data.source, "asset");
   const config = JSON.parse(await readFile(new URL("../public/config/radio-runtime.json", import.meta.url), "utf8"));
   assert.equal(data.version, config.version);
+  assert.equal(data.schema, config.schema);
+  assert.equal(data.primaryStream, config.primaryStreams[0]);
+  assert.equal(data.backupStream, config.backupStreams[0]);
+  assert.equal(data.emergencyStream, config.emergencyStreams[0]);
+  assert.equal(data.metadataUpstreamCount, config.metadataUpstreams.length);
+});
+
+test("Twitch stream uses runtime sources before unique legacy fallbacks", async () => {
+  const originalFetch = globalThis.fetch;
+  const primary = "https://configured.radio.test/live";
+  const legacy = [
+    "https://my.idjstream.com:8686/stream",
+    "http://my.idjstream.com:8686/stream",
+    "https://my.idjstream.com/666soundsdesign/stream",
+    "http://my.idjstream.com/666soundsdesign/stream"
+  ];
+  const twitchEnv = {
+    ...env,
+    RADIO_CONFIG_KV: {
+      async get() { return { primaryStreams: [primary, primary, legacy[0]] }; }
+    }
+  };
+  try {
+    await worker.fetch(new Request("https://radio.test/api/runtime-config/status"), twitchEnv, ctx);
+    for (const successUrl of [primary, legacy[0], null]) {
+      const attempted = [];
+      globalThis.fetch = async (url) => {
+        attempted.push(url);
+        return new Response(url === successUrl ? "audio" : "unavailable", {
+          status: url === successUrl ? 200 : 502
+        });
+      };
+      const response = await worker.fetch(new Request("https://radio.test/TWITCH/stream"), twitchEnv, ctx);
+      assert.equal(response.status, successUrl ? 200 : 502);
+      assert.deepEqual(attempted, successUrl === primary ? [primary] :
+        successUrl === legacy[0] ? [primary, legacy[0]] : [primary, ...legacy]);
+      if (successUrl) assert.equal(await response.text(), "audio");
+      else assert.equal((await response.json()).error, "twitch_stream_proxy_failed");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    await request("/api/runtime-config/status");
+  }
 });
 
 
