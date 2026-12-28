@@ -32,6 +32,6 @@ test('Discord endpoints remain unchanged and dedupe commits only for the current
   assert.ok(root.includes("postJson('/api/discord/nowplaying'"));
   assert.ok(root.includes("postJson('/api/discord/manual'"));
   assert.ok(root.includes("credentials: 'same-origin'"));
-  assert.ok(root.includes('if (lifecycleIsCurrent(postLifecycle) && trackKey(readTrackFromDom()) === key && (!result || result.skipped !== true)) lastPostedKey = key'));
-  assert.equal(root.includes('if (!result || result.skipped !== true) lastPostedKey = key'), false);
+  assert.ok(root.includes('if (lifecycleIsCurrent(postLifecycle) && trackKey(readTrackFromDom()) === key &&'));
+  assert.ok(root.includes('(summary.sent && !summary.warning) || (summary.skipped && result.reason === \'unchanged\'))) lastPostedKey = key'));
 });

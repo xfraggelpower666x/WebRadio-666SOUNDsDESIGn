@@ -944,9 +944,9 @@
   async function postTrackIfChanged(force, reason, directTarget) {
     if (activeRequestId) return requestBusyResult(reason || 'nowplaying');
     var data = readTrackFromDom();
-    if (transportMode() === 'direct' && DIRECT_CATEGORY_IDS.indexOf(String(directTarget || '')) >= 0) data.directTarget = String(directTarget);
     var key = trackKey(data);
     var postLifecycle = lifecycleGeneration;
+    if (DIRECT_CATEGORY_IDS.indexOf(String(directTarget || '')) >= 0) data.directTarget = String(directTarget);
     if (!key) return { ok: true, skipped: true, reason: 'no_track_key' };
     if (transportMode() === 'direct' && !directTargetReady('/api/discord/nowplaying', data)) return { ok: true, skipped: true, configured: false, reason: 'direct_target_missing' };
     if (!force && !directPlaybackStarted) return { ok: true, skipped: true, reason: 'audio_not_playing' };
@@ -956,7 +956,9 @@
       reason: reason || (force ? 'manual' : 'watcher'),
       clientVersion: VERSION
     }));
-    if (lifecycleIsCurrent(postLifecycle) && trackKey(readTrackFromDom()) === key && (!result || result.skipped !== true)) lastPostedKey = key;
+    var summary = deliverySummary(result);
+    if (lifecycleIsCurrent(postLifecycle) && trackKey(readTrackFromDom()) === key &&
+      ((summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged'))) lastPostedKey = key;
     return result;
   }
 
@@ -1078,7 +1080,9 @@
         if (current && current !== lastTrackKey) {
           try {
             var result = await postTrackIfChanged(false, 'watcher-track-change');
-            if (result && result.ok === true && lifecycleIsCurrent(watcherLifecycle) && trackKey(readTrackFromDom()) === current) lastTrackKey = current;
+            var summary = deliverySummary(result);
+            if (result && result.ok === true && ((summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged')) &&
+              lifecycleIsCurrent(watcherLifecycle) && trackKey(readTrackFromDom()) === current) lastTrackKey = current;
           } catch (_) {}
         }
       } finally {
