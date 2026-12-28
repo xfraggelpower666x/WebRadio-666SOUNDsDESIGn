@@ -18,7 +18,7 @@ test('main now-playing ticker uses existing real keyframes',()=>{
   assert.match(a,/@keyframes s666TitleMarquee/);
   assert.match(a,/animation:s666TitleMarquee 14s linear infinite!important/);
   assert.doesNotMatch(a,/animation:tickerMove 14s linear infinite!important/);
-  assert.match(a,/#mffApp \.mff-controls\{[^}]*grid-template-columns:repeat\(8,minmax\(0,1fr\)\)!important/);
+  assert.match(a,/#mffApp \.mff-controls\{[^}]*grid-template-columns:repeat\(9,minmax\(0,1fr\)\)!important/);
 });
 test('VELUNA retains its native in-player mute and marquee',()=>{
   const v=read('VELUNA/index.html');

@@ -310,12 +310,9 @@ CHANGE SUMMARY:
       btn.innerHTML = '<span class="s666-sound-led"></span><span>SOUND</span>';
       btn.addEventListener("click", function(ev){ ev.preventDefault(); ev.stopPropagation(); open(); }, true);
     }
-    var mobileTarget = window.innerWidth <= 760 ? qs("#s666MobileExtraRow") : null;
+    var mobileTarget = window.innerWidth <= 760 ? qs("#mffApp .mff-controls") || qs("#s666MobileExtraRow") : null;
     var target = mobileTarget || qs("#s666SoundActionSlot") || qs("#s666MobileExtraRow") || document.body;
-    if(btn.parentNode !== target){
-      if(mobileTarget && target.firstChild) target.insertBefore(btn, target.firstChild);
-      else target.appendChild(btn);
-    }
+    if(btn.parentNode !== target) target.appendChild(btn);
   }
 
   function mountTriggers(){
@@ -326,11 +323,9 @@ CHANGE SUMMARY:
     mountButton();
     mountTriggers();
     applyDraft();
-    var observer = new MutationObserver(function(){
-      if(window.innerWidth <= 760 && qs("#s666MobileExtraRow")) mountButton();
-    });
+    var observer = new MutationObserver(mountButton);
     observer.observe(document.body, { childList:true, subtree:true });
-    setTimeout(function(){ observer.disconnect(); }, 10000);
+    window.addEventListener("resize", mountButton, { passive:true });
     [300,900,1800,4000,8000].forEach(function(delay){ setTimeout(mountTriggers, delay); });
   }
 

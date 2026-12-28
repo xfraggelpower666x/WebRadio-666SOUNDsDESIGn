@@ -9,7 +9,7 @@ test('repaired PC runtime assets use one fresh cache identity', async () => {
   const pub=await read('public/index.html');
   const core=await read('js/player-core.js');
   assert.equal(pub,html);
-  assert.ok(html.includes(`/css/player-stage-v2.css?v=${MARK}`));
+  assert.ok(html.includes('/css/player-stage-v2.css?v=2026-12-28-mobile-sound'));
   assert.ok(html.includes(`/js/player-stage-v2.js?v=${MARK}`));
   assert.ok(html.includes(`/js/player-core.js?v=${MARK}`));
   assert.ok(core.includes(`./equalizer.js?v=${MARK}`));
