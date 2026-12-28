@@ -12,9 +12,12 @@
     const size = timeDomainData?.length;
     if (!frequencyData?.length || !size || (size & (size - 1)) !== 0 || frequencyData.length < size / 2 || frequencyData.some(value => value > 0)) return false;
     const real = new Float64Array(size), imaginary = new Float64Array(size);
+    let mean = 0;
+    for (let i = 0; i < size; i++) mean += (timeDomainData[i] - 128) / 128;
+    mean /= size;
     let windowSum = 0, signalPower = 0;
     for (let i = 0; i < size; i++) {
-      const sample = (timeDomainData[i] - 128) / 128;
+      const sample = (timeDomainData[i] - 128) / 128 - mean;
       const window = 0.5 * (1 - Math.cos(2 * Math.PI * i / (size - 1)));
       real[i] = sample * window;
       windowSum += window;

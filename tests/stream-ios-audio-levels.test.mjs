@@ -112,6 +112,13 @@ test('zero frequency bins recover genuine FFT bands from a non-silent analyser w
  assert.ok(x.messages.at(-1).data.mid>x.messages.at(-1).data.bass);
 });
 
+test('waveform recovery rejects DC-offset-only frames as silence',()=>{
+ const frequencyData=new Uint8Array(512);
+ const waveform=new Uint8Array(1024).fill(127);
+ assert.equal(fixture().window.S666AudioLevels.recoverFrequencyData(frequencyData,waveform),false);
+ assert.equal(frequencyData.some(value=>value>0),false);
+});
+
 test('waveform recovery keeps analyser silence at zero and does not replace existing FFT data',()=>{
  const x=fixture();
  const frequencyData=new Uint8Array(512);
