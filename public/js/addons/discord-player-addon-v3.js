@@ -387,6 +387,17 @@
     return clean(entry.status || entry.statusCode || entry.httpStatus || entry.error || entry.message || '', 80);
   }
 
+  function knownTrackDedup(data) {
+    if (!data || typeof data !== 'object') return false;
+    return data.skipped === true && (
+      data.reason === 'unchanged' ||
+      data.deduped === true ||
+      data.duplicate === true ||
+      data.unchanged === true ||
+      /(?:duplicate|dedup|cooldown)/i.test(String(data.reason || data.error || data.message || ''))
+    );
+  }
+
   function deliverySummary(data, fallback) {
     var summary = {
       sent: false,
@@ -397,7 +408,8 @@
     };
     if (!data || typeof data !== 'object') return summary;
 
-    if (data.skipped === true || data.deduped === true || data.duplicate === true || data.unchanged === true || data.reason === 'unchanged') {
+    if (data.skipped === true || data.deduped === true || data.duplicate === true || data.unchanged === true ||
+      data.reason === 'unchanged' || /(?:duplicate|dedup|cooldown)/i.test(String(data.reason || data.error || data.message || ''))) {
       summary.skipped = true;
       summary.mode = clean(data.reason || data.error || data.message || 'unchanged', 80);
       summary.text = '⚠ Nicht neu gesendet: ' + summary.mode;
@@ -585,7 +597,14 @@
         if (!response.ok || data.ok !== true) throw new Error(clean(data.error || data.message || ('HTTP ' + response.status), 300));
       }
       var summary = deliverySummary(data);
-      dispatch('s666:discord-state', { phase: summary.warning ? 'warning' : 'success', path: path, transport: direct ? 'direct-local' : 'worker', data: data, summary: summary, requestId: requestId });
+      dispatch('s666:discord-state', {
+        phase: summary.skipped ? 'skipped' : (summary.warning ? 'partial' : 'success'),
+        path: path,
+        transport: direct ? 'direct-local' : 'worker',
+        data: data,
+        summary: summary,
+        requestId: requestId
+      });
       return data;
     } catch (error) {
       if (!lifecycleIsCurrent(requestLifecycle) || activeRequestId !== requestId || isStaleLifecycleError(error)) throw staleLifecycleError();
@@ -958,7 +977,7 @@
     }));
     var summary = deliverySummary(result);
     if (lifecycleIsCurrent(postLifecycle) && trackKey(readTrackFromDom()) === key &&
-      ((summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged'))) lastPostedKey = key;
+      ((summary.sent && !summary.warning) || knownTrackDedup(result))) lastPostedKey = key;
     return result;
   }
 
@@ -1081,7 +1100,7 @@
           try {
             var result = await postTrackIfChanged(false, 'watcher-track-change');
             var summary = deliverySummary(result);
-            if (result && result.ok === true && ((summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged')) &&
+            if (result && result.ok === true && ((summary.sent && !summary.warning) || knownTrackDedup(result)) &&
               lifecycleIsCurrent(watcherLifecycle) && trackKey(readTrackFromDom()) === current) lastTrackKey = current;
           } catch (_) {}
         }
