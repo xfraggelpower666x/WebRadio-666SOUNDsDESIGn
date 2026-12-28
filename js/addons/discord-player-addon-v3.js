@@ -989,7 +989,7 @@
           return;
         }
         var summary = deliverySummary(result);
-        dispatch('s666:discord-state', { phase: result && result.skipped ? 'startup-autopost-skipped' : (summary.warning ? 'startup-autopost-warning' : 'startup-autopost-success'), data: result, summary: summary });
+        dispatch('s666:discord-state', { phase: summary.skipped ? 'startup-autopost-skipped' : (!summary.sent || summary.warning ? 'startup-autopost-warning' : 'startup-autopost-success'), data: result, summary: summary });
       })
       .catch(function (error) {
         if (isStaleLifecycleError(error) || !lifecycleIsCurrent(startupLifecycle)) return;
