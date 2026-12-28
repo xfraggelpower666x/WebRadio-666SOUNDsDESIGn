@@ -51,6 +51,6 @@ test('messenger has one authoritative send owner through PlayerAlertClient', () 
 test('Discord Shooter defaults to server-side Worker transport', () => {
   assert.match(discord, /transport defaults to the verified same-origin Worker routes/);
   assert.match(discord, /Webhook URLs remain server-side in Worker secrets/);
-  assert.match(discord, /runtimeConfig\(\)\.transport \|\| 'worker'/);
-  assert.match(discord, /clean\(runtimeConfig\(\)\.transport \|\| 'worker', 24\)\.toLowerCase\(\) === 'direct' \? 'direct' : 'worker'/);
+  assert.match(discord, /function transportMode\(\) \{\n    return 'worker';\n  \}/);
+  assert.doesNotMatch(discord, /credentials = 'omit'/);
 });

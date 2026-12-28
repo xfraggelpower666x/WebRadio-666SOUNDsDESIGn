@@ -8,7 +8,7 @@ test('Discord frontend addon mirrors remain byte-identical',()=>assert.equal(roo
 test('partial worker truth becomes a frontend warning',()=>{
   assert.ok(root.includes("warning: false"));
   assert.ok(root.includes("data.partial === true || data.led === 'warning'"));
-  assert.ok(root.includes("phase: summary.warning ? 'warning' : 'success'"));
+  assert.ok(root.includes("phase: summary.skipped ? 'skipped' : (summary.warning ? 'partial' : 'success')"));
 });
 test('Discord overlays render partial delivery as warning',()=>{
   assert.ok(root.includes("summary.warning ? 'warn' : 'ok'"));

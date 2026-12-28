@@ -36,7 +36,7 @@ test('delivery outcomes distinguish skipped, partial, and successful sends', () 
   const message = root.slice(messageStart, messageEnd);
   assert.ok(message.includes('if (summary.skipped || !summary.sent)'));
   assert.ok(message.includes('if (discordDraftRevision === inputRevision && discordDraftState === inputSnapshot)'));
-  assert.ok(root.includes("summary.warning ? 'warning' : 'success'"));
+  assert.ok(root.includes("phase: summary.skipped ? 'skipped' : (summary.warning ? 'partial' : 'success')"));
 });
 
 test('watcher only records a changed track after a successful post or known dedupe', () => {
@@ -46,8 +46,8 @@ test('watcher only records a changed track after a successful post or known dedu
   const post = watcher.indexOf("await postTrackIfChanged(false, 'watcher-track-change')");
   const commit = watcher.indexOf('lastTrackKey = current;');
   assert.ok(post >= 0 && commit > post);
-  assert.ok(watcher.includes("(summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged')"));
-  assert.ok(root.includes("(summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged'))) lastPostedKey = key"));
+  assert.ok(watcher.includes('(summary.sent && !summary.warning) || knownTrackDedup(result)'));
+  assert.ok(root.includes('knownTrackDedup(result)'));
 });
 
 test('script loader resolves only loaded nodes and removes failed nodes for retry', () => {
@@ -68,5 +68,32 @@ test('Discord requests retain same-origin endpoints and credentials', () => {
   for (const endpoint of ['/api/discord/message', '/api/discord/manual', '/api/discord/nowplaying']) {
     assert.ok(root.includes(endpoint), endpoint);
   }
-  assert.ok(root.includes("credentials: 'same-origin'"));
+  const postStart = root.indexOf('  async function postJson(');
+  const postEnd = root.indexOf('  function ensureStyle(', postStart);
+  const post = root.slice(postStart, postEnd);
+  assert.ok(post.includes('var requestUrl = path'));
+  assert.ok(post.includes("credentials: 'same-origin'"));
+  assert.ok(post.includes("transport: 'worker'"));
+  assert.equal(post.includes("requestOptions.credentials = 'omit'"), false);
+  assert.equal(post.includes('directCategoryState.webhook'), false);
+  assert.ok(root.includes("function transportMode() {\n    return 'worker';\n  }"));
+});
+
+test('terminal delivery phases remain visible and DISC leaves busy state', () => {
+  assert.ok(root.includes("phase: summary.skipped ? 'skipped' : (summary.warning ? 'partial' : 'success')"));
+  for (const listener of [
+    'public/veluna/index.html',
+    'veluna/index.html',
+    'worker.js',
+    'workers/webradio-666soundsdesign-worker/worker.js',
+  ]) {
+    const content = fs.readFileSync(listener, 'utf8');
+    assert.match(content, /(?:partial|skipped)/);
+  }
+});
+
+test('explicit cooldown dedupe is settled without layout or artwork synchronization', () => {
+  assert.ok(root.includes('function knownTrackDedup(data)'));
+  assert.ok(root.includes('/(?:duplicate|dedup|cooldown)/i'));
+  assert.doesNotMatch(root, /TRACK_MS|cover.*15s|header.*!important|now-playing.*!important/i);
 });

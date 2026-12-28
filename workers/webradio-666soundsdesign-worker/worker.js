@@ -261,7 +261,7 @@ const HTML = `<!DOCTYPE html>
 
     function setButtonState(button, mode) {
       if (!button) return;
-      button.classList.remove('is-busy', 'is-ok', 'is-error');
+      button.classList.remove('is-busy', 'is-ok', 'is-warn', 'is-error');
       if (mode) button.classList.add('is-' + mode);
     }
 
@@ -327,6 +327,7 @@ const HTML = `<!DOCTYPE html>
       var detail = event.detail || {};
       if (detail.phase === 'sending') setButtonState(discordButton, 'busy');
       else if (detail.phase === 'success') setButtonState(discordButton, 'ok');
+      else if (detail.phase === 'partial' || detail.phase === 'skipped' || detail.phase === 'warning') setButtonState(discordButton, 'warn');
       else if (detail.phase === 'error') setButtonState(discordButton, 'error');
     });
   })();
