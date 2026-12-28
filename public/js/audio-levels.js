@@ -8,6 +8,53 @@
     window.parent.postMessage({ type: 'lyvra:audio:levels', version: 1, sequence: ++sequence, playing, ...bands }, subscriber);
   }
   const zero = { bass: 0, mid: 0, high: 0, energy: 0 };
+  function recoverFrequencyData(frequencyData, timeDomainData) {
+    const size = timeDomainData?.length;
+    if (!frequencyData?.length || !size || (size & (size - 1)) !== 0 || frequencyData.length < size / 2 || frequencyData.some(value => value > 0)) return false;
+    const real = new Float64Array(size), imaginary = new Float64Array(size);
+    let windowSum = 0, signalPower = 0;
+    for (let i = 0; i < size; i++) {
+      const sample = (timeDomainData[i] - 128) / 128;
+      const window = 0.5 * (1 - Math.cos(2 * Math.PI * i / (size - 1)));
+      real[i] = sample * window;
+      windowSum += window;
+      signalPower += sample * sample;
+    }
+    if (Math.sqrt(signalPower / size) <= 0.001) return false;
+    for (let i = 1, j = 0; i < size; i++) {
+      let bit = size >> 1;
+      while (j & bit) { j ^= bit; bit >>= 1; }
+      j ^= bit;
+      if (i < j) {
+        [real[i], real[j]] = [real[j], real[i]];
+        [imaginary[i], imaginary[j]] = [imaginary[j], imaginary[i]];
+      }
+    }
+    for (let length = 2; length <= size; length <<= 1) {
+      const angle = -2 * Math.PI / length, stepReal = Math.cos(angle), stepImaginary = Math.sin(angle);
+      for (let start = 0; start < size; start += length) {
+        let weightReal = 1, weightImaginary = 0;
+        for (let offset = 0; offset < length / 2; offset++) {
+          const even = start + offset, odd = even + length / 2;
+          const productReal = weightReal * real[odd] - weightImaginary * imaginary[odd];
+          const productImaginary = weightReal * imaginary[odd] + weightImaginary * real[odd];
+          real[odd] = real[even] - productReal;
+          imaginary[odd] = imaginary[even] - productImaginary;
+          real[even] += productReal;
+          imaginary[even] += productImaginary;
+          [weightReal, weightImaginary] = [
+            weightReal * stepReal - weightImaginary * stepImaginary,
+            weightReal * stepImaginary + weightImaginary * stepReal
+          ];
+        }
+      }
+    }
+    for (let i = 0; i < frequencyData.length; i++) {
+      const amplitude = Math.hypot(real[i], imaginary[i]) * 2 / windowSum;
+      frequencyData[i] = Math.min(255, Math.round(amplitude * 255));
+    }
+    return frequencyData.some(value => value > 0);
+  }
   window.addEventListener('message', event => {
     const data = event.data;
     if (window.parent === window || event.source !== window.parent || !allowed.has(event.origin) || !data || data.type !== 'lyvra:audio:subscribe' || data.version !== 1 || typeof data.enabled !== 'boolean') return;
@@ -15,6 +62,7 @@
     if (subscriber) send(false, zero);
   });
   window.S666AudioLevels = Object.freeze({
+    recoverFrequencyData,
     publishVisualFallback(bands) {
       if (!subscriber || document.hidden || !bands || !['bass','mid','high','energy'].every(k=>typeof bands[k]==='number'&&Number.isFinite(bands[k])&&bands[k]>=0&&bands[k]<=1)) return;
       // Separate contract: cannot be mistaken for measured lyvra:audio:levels.

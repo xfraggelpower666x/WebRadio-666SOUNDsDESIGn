@@ -88,11 +88,15 @@ function visualizer(){
   let hasRealSignal=false;
   if(running){
     analyser.getByteFrequencyData(frequencyData);
-    lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
     analyser.getByteTimeDomainData(timeDomainData);
     let power=0;
     for(const value of timeDomainData){const sample=(value-128)/128;power+=sample*sample}
     lastWaveformRms=Math.sqrt(power/timeDomainData.length);
+    lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
+    if(!lastFrequencyPeak){
+      window.S666AudioLevels?.recoverFrequencyData(frequencyData,timeDomainData);
+      lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
+    }
     hasRealSignal=!audioWaiting&&!audio.muted&&audio.volume>0&&audio.readyState>=3&&lastFrequencyPeak>0;
   }
   if(hasRealSignal){
