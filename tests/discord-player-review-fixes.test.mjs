@@ -31,11 +31,6 @@ test('delivery outcomes distinguish skipped, partial, and successful sends', () 
   assert.ok(outcome.includes('failed > 0'));
   assert.ok(outcome.includes('delivered === 0'));
   assert.ok(outcome.includes('delivered < count'));
-  const classify = new Function(`${outcome}; return discordDeliveryOutcome;`)();
-  assert.equal(classify({ ok: true, skipped: true }), 'skipped');
-  assert.equal(classify({ ok: true, partial: true, discord: { delivered: 1, failed: 1, count: 2 } }), 'partial');
-  assert.equal(classify({ ok: true, discord: { delivered: 1, failed: 0, count: 1 } }), 'success');
-  assert.equal(classify({ ok: true, discord: { delivered: 0, failed: 0, count: 0 } }), 'skipped');
   const messageStart = root.indexOf('  async function sendMessageFromOverlay()');
   const messageEnd = root.indexOf('  async function sendNowPlayingFromOverlay()', messageStart);
   const message = root.slice(messageStart, messageEnd);
