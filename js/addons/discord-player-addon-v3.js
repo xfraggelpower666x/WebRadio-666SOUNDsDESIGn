@@ -958,7 +958,7 @@
     }));
     var summary = deliverySummary(result);
     if (lifecycleIsCurrent(postLifecycle) && trackKey(readTrackFromDom()) === key &&
-      ((summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged'))) lastPostedKey = key;
+      ((summary.sent && !summary.warning) || (summary.skipped && (result.reason === 'unchanged' || result.reason === 'duplicate track cooldown')))) lastPostedKey = key;
     return result;
   }
 
@@ -1081,7 +1081,7 @@
           try {
             var result = await postTrackIfChanged(false, 'watcher-track-change');
             var summary = deliverySummary(result);
-            if (result && result.ok === true && ((summary.sent && !summary.warning) || (summary.skipped && result.reason === 'unchanged')) &&
+            if (result && result.ok === true && ((summary.sent && !summary.warning) || (summary.skipped && (result.reason === 'unchanged' || result.reason === 'duplicate track cooldown'))) &&
               lifecycleIsCurrent(watcherLifecycle) && trackKey(readTrackFromDom()) === current) lastTrackKey = current;
           } catch (_) {}
         }
