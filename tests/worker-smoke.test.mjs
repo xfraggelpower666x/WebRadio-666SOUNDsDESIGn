@@ -64,7 +64,8 @@ test("runtime configuration is read from static assets", async () => {
   const data = await response.json();
   assert.equal(data.ok, true);
   assert.equal(data.source, "asset");
-  assert.equal(data.version, 3);
+  const config = JSON.parse(await readFile(new URL("../public/config/radio-runtime.json", import.meta.url), "utf8"));
+  assert.equal(data.version, config.version);
 });
 
 
