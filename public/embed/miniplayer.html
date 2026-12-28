@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10091e">
+<title>666SOUNDsDESIGn — Embed MiniPlayer</title>
+<style>
+:root{color-scheme:dark;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;background:transparent}
+*{box-sizing:border-box}body{margin:0;padding:4px;color:#eafcff}
+.player{min-height:156px;display:grid;grid-template-columns:auto 60px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border:1px solid #46e5ed;border-radius:17px;background:linear-gradient(125deg,#0b1020,#230b38 68%,#190c2d);box-shadow:inset 0 0 20px #18f7ff12,0 0 14px #b63df522}
+.play{width:58px;height:58px;border-radius:50%;border:2px solid #5cf9ff;background:#112536;color:#8bffff;font-size:25px;cursor:pointer;box-shadow:0 0 16px #00dfff55}
+.play:focus-visible,.mini-mute:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ff68d4;outline-offset:3px}
+.title{font-size:14px;letter-spacing:.07em;font-weight:800;color:#f4b4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover{width:60px;height:60px;object-fit:cover;border-radius:9px;background:#241136}
+.marquee{overflow:hidden;white-space:nowrap;max-width:100%;min-height:20px;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.track{display:inline-block;font-size:13px;white-space:nowrap;max-width:none}
+.track.scroll{padding-left:100%;animation:scrolltitle 16s linear infinite}
+@keyframes scrolltitle{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.track.scroll{animation:none;padding-left:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}}
+.eq{height:21px;display:flex;gap:3px;align-items:end;margin:5px 0}
+.eq i{display:block;width:5px;height:3px;border-radius:3px;background:linear-gradient(#fa63da,#4beaf1);transition:height .08s linear}
+.stats{display:flex;gap:9px;flex-wrap:wrap;color:#bdc7e9;font-size:10px}
+.status{font-size:11px;color:#9beef5;min-height:16px}.controls{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.mini-mute{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:74px;min-height:44px;padding:8px 10px;border:1px solid #56dbe9;border-radius:9px;background:#1b1740;color:#d5fbff;font:700 11px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.mini-mute[aria-pressed=true]{border-color:#ff65d6;color:#ffd9fa;background:#381133}.mini-mute-icon{font-size:17px;line-height:1}input[type=range]{width:76px;accent-color:#ff65d6}a{color:#84f9ff;text-decoration:none;font-size:12px;font-weight:700}a:hover{text-decoration:underline}
+@media(max-width:470px){.player{grid-template-columns:auto 45px minmax(0,1fr);gap:8px;padding:11px}.cover{width:45px;height:45px}.controls{grid-column:1/-1}.play{width:48px;height:48px}.controls{grid-column:1/-1;justify-content:space-between;padding-left:4px}.title{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.play:hover{box-shadow:0 0 23px #ff52dbaa}}
+.tools{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools button,.tools a{background:#1b1740;border:1px solid #56dbe9;border-radius:8px;color:#d5fbff;padding:6px 10px;font-size:11px;cursor:pointer}.panel{grid-column:1/-1;border-top:1px solid #724f9c;padding-top:10px}.panel[hidden]{display:none}.eqgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.eqgrid label{font-size:10px;display:grid;gap:4px}.eqgrid input{width:100%}.msgrow{display:flex;gap:6px;flex-wrap:wrap}.msgrow input{min-width:90px;flex:1;background:#110f24;border:1px solid #536d96;color:#fff;padding:7px;border-radius:7px}.msgrow input[name=message]{flex:4;min-width:140px}.feedback{font-size:11px;color:#83f3ee;margin-top:5px}.boost{max-width:160px}.panel h2{font-size:12px;margin:6px 0;color:#efa8ff}
+</style>
+<style id="lyvra-site-link-style">.lyvra-site-link{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:80;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid #ff62d5;border-radius:999px;background:rgba(24,6,42,.94);color:#fff;text-decoration:none;font:700 12px/1.2 system-ui,Arial,sans-serif;box-shadow:0 0 14px rgba(255,66,202,.35);max-width:calc(100vw - 20px)}.lyvra-site-link:hover,.lyvra-site-link:focus-visible{background:#48165c;outline:2px solid #52efff;outline-offset:2px}@media(max-width:520px){.lyvra-site-link{font-size:11px;padding:5px 8px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}}</style>
+<style id="lyvra-embed-fit-style">html{color-scheme:normal;background:transparent}body{background:transparent}.player{color-scheme:dark}@media(max-width:520px){.player{padding-top:42px}.lyvra-site-link{top:10px;bottom:auto}}</style>
+<script defer src="/js/embed-fit.js"></script>
+<style id="embed-copy-style">.embed-code{display:block;width:100%;max-width:100%;min-height:190px;resize:vertical;margin:8px 0;padding:10px;background:#090d1a;color:#c7f7ff;border:1px solid #536d96;border-radius:8px;font:12px/1.5 monospace}.embed-copy{min-height:44px;padding:8px 14px;background:#1b1740;border:1px solid #56dbe9;border-radius:8px;color:#d5fbff;cursor:pointer}.embed-code:focus-visible,.embed-copy:focus-visible{outline:3px solid #ff68d4;outline-offset:3px}</style>
+<script defer src="/js/embed-copy.js"></script>
+</head>
+<body>
+<a class="lyvra-site-link" href="https://weblyvra.666soundsdesign-broadcaster.com/" target="_blank" rel="noopener noreferrer" aria-label="LYVRA Website in neuem Tab öffnen">💜 LYVRA</a>
+<section class="player" aria-label="666SOUNDsDESIGn WebRadio MiniPlayer">
+<button class="play" id="toggle" aria-label="Radio abspielen" type="button">▶</button>
+<img id="cover" class="cover" src="/assets/veluna/covers/veluna-stream-fallback.webp" alt="666SOUNDsDESIGn Streambild">
+<div><div class="title">666SOUNDsDESIGn · LIVE RADIO</div>
+<div class="marquee"><span id="track" class="track" aria-label="Now Playing">Live-Stream</span></div>
+<div class="eq" id="eq" aria-label="Audiofrequenzanzeige"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="stats"><span id="dj">DJ: —</span><span id="listeners">Listener: —</span><span id="quality">Qualität: —</span></div>
+<div id="status" class="status" role="status">Bereit · Play drücken</div></div>
+<div class="controls"><button id="miniMuteBtn" class="mini-mute" type="button" aria-label="Ton ausschalten" aria-pressed="false" title="Ton ausschalten"><span class="mini-mute-icon" aria-hidden="true">🔊</span><span class="mini-mute-label" aria-hidden="true">MUTE</span></button><label for="volume" aria-label="Lautstärke">🔊</label><input id="volume" type="range" min="0" max="100" value="75" aria-label="Lautstärke"><a href="https://webradio.666soundsdesign-broadcaster.com/" target="_blank" rel="noopener noreferrer">PLAYER ↗</a></div>
+<div class="tools"><button id="soundBtn" type="button" aria-expanded="false">🎚 EQ + BOOST</button><button id="messageBtn" type="button" aria-expanded="false">📡 MESSAGE</button><button id="skipBtn" type="button">⏭ AUTO-DJ SKIP 🔒</button><a href="https://webradio.666soundsdesign-broadcaster.com/" target="_blank" rel="noopener noreferrer" title="Discord im vollständigen WebRadio öffnen">DISCORD ↗</a><button id="embedBtn" type="button" aria-expanded="false" aria-controls="embedPanel">&lt;/&gt; HTML einbetten / Embed</button></div>
+<div id="soundPanel" class="panel" hidden><h2>Sound · 5-Band-EQ</h2><div class="eqgrid">
+<label>SUB<input data-eq="0" type="range" min="-12" max="12" value="0"></label><label>LOW<input data-eq="1" type="range" min="-12" max="12" value="0"></label><label>MID<input data-eq="2" type="range" min="-12" max="12" value="0"></label><label>HIGH<input data-eq="3" type="range" min="-12" max="12" value="0"></label><label>AIR<input data-eq="4" type="range" min="-12" max="12" value="0"></label></div><label>BOOST <select id="boost"><option value="0">0 · Normal</option><option value="1">1 · +2 dB</option><option value="2">2 · +4 dB</option><option value="3">3 · +6 dB</option><option value="4">4 · +8 dB</option><option value="5">5 · +10 dB</option></select></label><div id="soundStatus" class="feedback">Audioeffekte nach Play aktivierbar · Lautstärke vorsichtig einstellen.</div><pre id="miniAudioDiag" class="feedback" role="status" aria-live="off" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre></div>
+<div id="messagePanel" class="panel" hidden><h2>Broadcast Messenger</h2><div class="msgrow"><input id="sender" maxlength="28" aria-label="Anzeigename" placeholder="Name"><input id="message" name="message" maxlength="240" aria-label="Nachricht" placeholder="Nachricht an Hörer"><button id="send" type="button">SEND</button></div><div id="messageStatus" class="feedback" role="status">Maximal 240 Zeichen · Versand über Radio-Backend</div></div>
+<div id="embedPanel" class="panel" hidden><h2>Player auf deiner Website / Player on your website</h2><label for="embedCode">HTML-Einbettungscode / HTML embed code</label><textarea id="embedCode" class="embed-code" readonly spellcheck="false"></textarea><button id="copyEmbedBtn" class="embed-copy" type="button">Code kopieren / Copy code</button><div id="embedCopyStatus" class="feedback" role="status" aria-live="polite"></div><p class="feedback">In den HTML-Bereich deiner Website einfügen. Der Player benötigt eine Internetverbindung; Autoplay hängt vom Browser ab. / Paste into your website’s HTML block. Internet access is required; autoplay depends on the browser.</p><noscript>https://webradio.666soundsdesign-broadcaster.com/embed/miniplayer.html</noscript></div>
+</section>
+<audio id="radio" preload="none" playsinline crossorigin="anonymous"></audio>
+<script src="/js/boost-core.js"></script>
+<script src="/js/admin-auth-client.js"></script>
+<script src="/js/skip-control.js"></script>
+<script src="/js/audio-meter-policy.js?v=signal-r1"></script>
+<script src="/js/audio-levels.js?v=signal-r1"></script>
+<script src="/js/all-player-audio-recovery.js"></script>
+<script>
+(()=>{'use strict';
+const audio=document.getElementById('radio'),toggle=document.getElementById('toggle'),status=document.getElementById('status'),track=document.getElementById('track'),volume=document.getElementById('volume'),muteButton=document.getElementById('miniMuteBtn');
+const cover=document.getElementById('cover'),dj=document.getElementById('dj'),listeners=document.getElementById('listeners'),quality=document.getElementById('quality'),bars=[...document.querySelectorAll('#eq i')];
+const fallbackCover=new URL('/assets/veluna/covers/veluna-stream-fallback.webp',location.href).href;
+cover.addEventListener('error',()=>{if(cover.src!==fallbackCover)cover.src=fallbackCover});
+let audioContext,analyser,frequencyData,timeDomainData,visualActive=false,visualFramePending=false,visualContextObserved=null,lastFrequencyPeak=0,lastWaveformRms=0,silentSince=0,lastFallbackPublish=0,visualMode='idle';
+const meterPolicy=window.S666AudioMeterPolicy;
+function renderVisualFallback(){
+  const active=meterPolicy.canSimulate(audio,document)&&!audioWaiting;
+  visualMode=active?'synthetic':'idle';
+  const levels=active?meterPolicy.visualBands(audio.currentTime):null;
+  bars.forEach((bar,i)=>{
+    const band=i<bars.length/3?'bass':i<bars.length*2/3?'mid':'high';
+    bar.style.height=(3+(levels?.[band]||0)*18)+'px';
+  });
+  if(active&&performance.now()-lastFallbackPublish>=100){
+    lastFallbackPublish=performance.now();
+    window.S666AudioLevels?.publishVisualFallback(levels);
+  }
+}
+
+function onVisualContextStateChange(){if(audioContext?.state==='running')startVisualizer();}
+function startVisualizer(){if(!visualFramePending&&!audio.paused&&!document.hidden){visualFramePending=true;requestAnimationFrame(visualizer)}}
+function visualizer(){
+  visualFramePending=false;
+  if(audio.paused||document.hidden)return;
+  const running=visualActive&&!!analyser&&audioContext?.state==='running'&&sourceIndex<2;
+  let hasRealSignal=false;
+  if(running){
+    analyser.getByteFrequencyData(frequencyData);
+    analyser.getByteTimeDomainData(timeDomainData);
+    let power=0;
+    for(const value of timeDomainData){const sample=(value-128)/128;power+=sample*sample}
+    lastWaveformRms=Math.sqrt(power/timeDomainData.length);
+    lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
+    if(!lastFrequencyPeak){
+      window.S666AudioLevels?.recoverFrequencyData(frequencyData,timeDomainData,analyser.minDecibels,analyser.maxDecibels);
+      lastFrequencyPeak=frequencyData.reduce((peak,bin)=>Math.max(peak,bin),0);
+    }
+    hasRealSignal=!audioWaiting&&!audio.muted&&audio.volume>0&&audio.readyState>=3&&lastFrequencyPeak>0;
+  }
+  if(hasRealSignal){
+    lastMeterAt=performance.now();
+    silentSince=0;
+    visualMode='real';
+    window.S666AudioLevels?.publish(audio,analyser,frequencyData,audioContext.sampleRate,audioContext.state);
+    for(let i=0;i<bars.length;i++){
+      const start=Math.floor(i*frequencyData.length/bars.length),end=Math.floor((i+1)*frequencyData.length/bars.length);
+      let peak=0;
+      for(let k=start;k<end;k++)peak=Math.max(peak,frequencyData[k]);
+      bars[i].style.height=(3+peak/255*18)+'px';
+    }
+  }else{
+    if(!silentSince)silentSince=performance.now();
+    if(performance.now()-silentSince>1200&&meterPolicy.canSimulate(audio,document)&&!audioWaiting){
+      renderVisualFallback();
+    }else{
+      visualMode='idle';
+      window.S666AudioLevels?.publish(audio,analyser,frequencyData,audioContext?.sampleRate,'unavailable');
+      bars.forEach(bar=>{bar.style.height='3px'});
+    }
+  }
+  startVisualizer();
+}
+
+function enableVisualizer(){if(sourceIndex>=2)return;try{const core=window.SMFPBoostCore;if(!core)return;if(!visualActive){const graph=core.ensureGraph(audio);if(!graph?.analyser||!graph?.context)return;audioContext=graph.context;analyser=graph.analyser;analyser.fftSize=1024;frequencyData=new Uint8Array(analyser.frequencyBinCount);timeDomainData=new Uint8Array(analyser.fftSize);visualActive=true;if(visualContextObserved!==audioContext){visualContextObserved?.removeEventListener?.('statechange',onVisualContextStateChange);audioContext.addEventListener('statechange',onVisualContextStateChange);visualContextObserved=audioContext}applySound()}void core.resume(audio).then(ok=>{if(ok)startVisualizer()}).catch(()=>{});startVisualizer()}catch(_){visualActive=false}}
+const soundBtn=document.getElementById('soundBtn'),messageBtn=document.getElementById('messageBtn'),soundPanel=document.getElementById('soundPanel'),messagePanel=document.getElementById('messagePanel'),soundStatus=document.getElementById('soundStatus'),messageStatus=document.getElementById('messageStatus');
+const sliders=[...document.querySelectorAll('[data-eq]')],boost=document.getElementById('boost');
+function applySound(){const core=window.SMFPBoostCore;if(!core)return;const values={};['sub','low','mid','high','air'].forEach((key,i)=>values[key]=Number(sliders[i].value));core.applyEq(audio,values,'embed-shared-core');const stage=core.applyBoost(audio,Number(boost.value),'embed-shared-core');boost.value=String(stage);soundStatus.textContent='Gemeinsamer Audio-Core · EQ aktiv · '+core.getLabel(stage)}
+function togglePanel(btn,panel){panel.hidden=!panel.hidden;btn.setAttribute('aria-expanded',String(!panel.hidden));if(panel===soundPanel)refreshAudioDiagnostics()}
+soundBtn.addEventListener('click',()=>togglePanel(soundBtn,soundPanel));messageBtn.addEventListener('click',()=>togglePanel(messageBtn,messagePanel));
+sliders.forEach(x=>x.addEventListener('input',applySound));boost.addEventListener('change',applySound);
+document.getElementById('skipBtn').addEventListener('click',async()=>{const btn=document.getElementById('skipBtn');if(!window.S666SkipControl){label('Admin-Funktion nicht geladen');return}btn.disabled=true;label('Admin-Authentifizierung …');try{const result=await window.S666SkipControl.skip({source:'embed-miniplayer'});label(result.ok?'Auto-DJ Skip bestätigt':('Skip: '+String(result.error||'fehlgeschlagen').slice(0,110)))}catch(_){label('Skip nicht verfügbar')}finally{btn.disabled=false}});
+document.getElementById('send').addEventListener('click',async()=>{const button=document.getElementById('send'),message=document.getElementById('message').value.trim().slice(0,240),username=document.getElementById('sender').value.trim().slice(0,28)||'Guest';if(!message){messageStatus.textContent='Bitte Nachricht eingeben';return}button.disabled=true;messageStatus.textContent='Sende …';try{const response=await fetch('/api/player-alert/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,username,clientId:'embed-'+(crypto.randomUUID?.()||String(Date.now())),version:'embed-v1.2'})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(String(data.error||'Backend lehnt Versand ab'));messageStatus.textContent='Gesendet · Bestätigung vom Backend';document.getElementById('message').value=''}catch(e){messageStatus.textContent='Nicht gesendet: '+String(e.message||'Netzwerkfehler').slice(0,100)}finally{button.disabled=false}});
+const sources=[new URL('/stream',location.origin).href,new URL('/fallback-stream',location.origin).href,'https://my.idjstream.com/666soundsdesign/stream','https://my.idjstream.com:8686/stream'];
+let sourceIndex=0,wanted=false,retrying=false,audioWaiting=false,audioFault=false,watchdogStatus='idle',watchdogLastEventAt=0,watchdogProgressAt=0,watchdogAudioTime=0;audio.volume=.75;
+// WebAudio analyser requires a CORS-enabled stream; keep native audio unmodified when unavailable.
+// Beide Worker-Streams sind für den vorhandenen Analyser geeignet. Direkte Fremdstreams sind Ausweichpfade.
+function label(message){status.textContent=message}
+function state(){const playing=!audio.paused;toggle.textContent=playing?'Ⅱ':'▶';toggle.setAttribute('aria-label',playing?'Radio pausieren':'Radio abspielen')}
+async function play(){wanted=true;window.S666AllPlayerAudioRecovery?.markWanted(audio);if(!audio.src)audio.src=sources[sourceIndex];label('Verbinde …');if(sourceIndex<2)enableVisualizer();try{await audio.play();label('LIVE · Verbunden');if(sourceIndex<2)enableVisualizer();startVisualizer()}catch(e){wanted=false;window.S666AllPlayerAudioRecovery?.markManualStop(audio);label('Wiedergabe nicht möglich · erneut Play drücken')}state()}
+toggle.addEventListener('click',()=>{if(!audio.paused){wanted=false;window.S666AllPlayerAudioRecovery?.markManualStop(audio);audio.pause();label('Pausiert');state()}else play()});
+// Plattformunabhaengiger Mute: nur die bestehende Audioinstanz, kein Eingriff in Pegel, EQ oder Boost.
+function syncMuteButton(){const muted=!!audio.muted;muteButton.setAttribute('aria-pressed',String(muted));const label=muted?'Ton einschalten':'Ton ausschalten';muteButton.setAttribute('aria-label',label);muteButton.title=label;muteButton.querySelector('.mini-mute-icon').textContent=muted?'🔇':'🔊';muteButton.querySelector('.mini-mute-label').textContent=muted?'SOUND':'MUTE'}
+muteButton.addEventListener('click',()=>{audio.muted=!audio.muted;syncMuteButton()});
+audio.addEventListener('volumechange',syncMuteButton);
+syncMuteButton();
+volume.addEventListener('input',()=>audio.volume=Number(volume.value)/100);
+audio.addEventListener('playing',()=>{watchdogStatus='buffering';watchdogLastEventAt=Date.now();watchdogProgressAt=Date.now();watchdogAudioTime=Number(audio.currentTime)||0;retrying=false;audioWaiting=false;audioFault=false;label('LIVE · Läuft');state();if(sourceIndex<2)enableVisualizer();startVisualizer()});
+audio.addEventListener('waiting',()=>{watchdogStatus='buffering';watchdogLastEventAt=Date.now();audioWaiting=true;if(wanted)label('Puffert …')});
+audio.addEventListener('pause',()=>{watchdogStatus='idle';watchdogLastEventAt=Date.now();state();silentSince=0;visualMode='idle';bars.forEach(b=>b.style.height='3px')});
+audio.addEventListener('error',async()=>{watchdogStatus='fault';watchdogLastEventAt=Date.now();audioFault=true;if(!wanted||retrying)return;if(sourceIndex+1>=sources.length){wanted=false;label('Stream nicht erreichbar');state();return}retrying=true;sourceIndex++;if(visualActive&&sourceIndex>=2){wanted=false;window.S666AllPlayerAudioRecovery?.markManualStop(audio);label('Backup-Stream benötigt CORS · Hauptplayer öffnen');state();return}audio.src=sources[sourceIndex];retrying=false;await play()});
+// iOS-Diagnose nur lokal sichtbar im bereits vorhandenen EQ-Panel. Keine Netzwerk-Telemetrie.
+const miniAudioDiag=document.getElementById('miniAudioDiag');
+function refreshAudioDiagnostics(){
+  if(soundPanel.hidden){miniAudioDiag.hidden=true;return}
+  const bridge=window.S666AudioLevels?.getDiagnostics?.()||{};
+  const now=performance.now();
+  const fresh=stamp=>Number.isFinite(stamp)&&stamp>0?Math.max(0,Math.round(now-stamp))+'ms':'never';
+  const state=audioContext?.state||'unavailable';
+  const graphError=String(audio.dataset.centralAudioError||'none').slice(0,90);
+  const signalAge=fresh(bridge.lastGenuinePublish);
+  miniAudioDiag.hidden=false;
+  miniAudioDiag.textContent='iOS AUDIO DIAG (local only)\n'
+    +'source='+(sourceIndex===0?'main':'backup')+' playing='+(!audio.paused)+' ready='+audio.readyState+' muted='+audio.muted+'\n'
+    +'context='+state+' graph='+!!analyser+' error='+graphError+'\n'
+    +'subscribed='+!!bridge.subscribed+' sequence='+(Number(bridge.sequence)||0)+'\n'
+    +'analyserAge='+fresh(lastMeterAt)+' publishAge='+signalAge+'\n'+'fftSize='+(analyser?.fftSize||0)+' fftPeak='+lastFrequencyPeak+' waveRms='+lastWaveformRms.toFixed(4)+'\n'+'visualMode='+visualMode+' (synthetic = display only)';
+}
+setInterval(refreshAudioDiagnostics,1000);
+// Passiver Sensor: Wiedergabefortschritt in ECHTER Audiozeit. Keine zweite Recovery-Engine.
+setInterval(()=>{
+  const now=Date.now();
+  if(audioFault){watchdogStatus='fault';return}
+  if(!wanted||audio.paused){watchdogStatus='idle';watchdogProgressAt=0;return}
+  const current=Number(audio.currentTime)||0;
+  if(!watchdogProgressAt){watchdogProgressAt=now;watchdogAudioTime=current}
+  if(current>watchdogAudioTime+0.05){watchdogAudioTime=current;watchdogProgressAt=now;watchdogLastEventAt=now;audioWaiting=false}
+  const staleMs=now-watchdogProgressAt;
+  if(audioWaiting||audio.readyState<2){watchdogStatus='buffering';return}
+  watchdogStatus=staleMs>=10000?'stalled':staleMs<4500?'healthy':'buffering';
+},1000);
+// Dashboardschnittstelle: nur die vorhandene Audioinstanz steuern, nie neuen Player erzeugen.
+window.S666EmbedControl=Object.freeze({
+  getState(){
+    const playing=!audio.paused&&!audio.ended&&audio.readyState>=2;
+    return {
+      playing,waiting:!!audioWaiting,recovering:!!retrying,error:!!audioFault,
+      source:sourceIndex===0?'main':'backup',
+      wanted:!!wanted,readyState:audio.readyState,
+      watchdogStatus,watchdogLastEventAt,watchdogProgressAt,watchdogStaleMs:watchdogProgressAt?Math.max(0,Date.now()-watchdogProgressAt):null,
+      meterAvailable:!!(playing&&!audio.muted&&visualMode==='real'&&performance.now()-lastMeterAt<1500),
+      meterMode:playing&&!audio.muted?visualMode:'idle',
+       audioContextState:audioContext?.state||'unavailable',graphAvailable:!!analyser,lastGenuineMeterAt:lastMeterAt
+    };
+  },
+  async switchStream(target){
+    if(target!=='main'&&target!=='backup')throw new Error('Ungültige Streamquelle');
+    const next=target==='main'?0:1;
+    if(sourceIndex===next)return this.getState();
+    const resume=!audio.paused&&!audio.ended;
+    wanted=false;window.S666AllPlayerAudioRecovery?.markManualStop(audio);audio.pause();retrying=false;audioWaiting=false;audioFault=false;
+    sourceIndex=next;audio.src=sources[sourceIndex];audio.load();
+    label((target==='main'?'Hauptstream':'Backupstream')+' gewählt');
+    state();
+    if(resume)await play();
+    return this.getState();
+  }
+});
+// 666STREAM WEBRADIO metadata repair: existing Worker-normalized values are canonical.
+let lastMetadataSuccess=0;
+const METADATA_STALE_MS=36000;
+function metadataText(...values){for(const value of values){if(typeof value==='string'&&value.trim())return value.trim()}return ''}
+function metadataCount(value){if(value===null||value===undefined||value==='')return null;const n=Number(value);return Number.isFinite(n)&&n>=0?Math.floor(n):null}
+function markMetadataStale(){
+  if(lastMetadataSuccess&&Date.now()-lastMetadataSuccess<METADATA_STALE_MS)return;
+  track.textContent='Metadaten momentan nicht verfügbar';track.classList.remove('scroll');
+  dj.textContent='DJ: —';listeners.textContent='Listener: —';quality.textContent='Qualität: —';
+}
+async function metadata(){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500);
+  try{
+    const response=await fetch('https://webradio.666soundsdesign-broadcaster.com/api/nowplaying',{signal:controller.signal,cache:'no-store'});
+    if(!response.ok)throw new Error('Metadata HTTP '+response.status);
+    const data=await response.json();
+    if(!data||typeof data!=='object'||Array.isArray(data)||data.error)throw new Error('Invalid metadata');
+    const title=metadataText(data.display_title,data.normalized_title,data.title_display,
+      data.now_playing?.song?.text,data.nowplaying?.song?.text,data.songtitle,data.title,
+      data.song?.title,data.nowplaying?.title);
+    const djName=metadataText(data.dj_display,typeof data.dj==='string'?data.dj:'',
+      data.dj?.name,data.dj_name,data.current_dj,data.streamer?.name);
+    const count=metadataCount(data.listeners?.current??data.listeners?.count??
+      data.listeners?.listeners??data.currentlisteners??data.currentListeners??
+      data.listeners_current??data.listener_count??
+      (typeof data.listeners==='number'||typeof data.listeners==='string'?data.listeners:null));
+    const capacityRaw=data.maxlisteners??data.maxListeners??
+      data.listener_capacity??data.listenerCapacity;
+    const capacityNumber=Number(capacityRaw);
+    const capacity=capacityRaw!==null&&capacityRaw!==undefined&&capacityRaw!==''&&
+      Number.isFinite(capacityNumber)&&capacityNumber>0?Math.round(capacityNumber):null;
+    const rawBitrate=data.bitrate??data.stream?.bitrate??data.quality?.bitrate;
+    const bitrate=Number(rawBitrate);
+    const art=metadataText(data.now_playing?.song?.art,data.nowplaying?.song?.art,data.cover,data.artwork);
+    if(!title&&!djName&&count===null&&!(Number.isFinite(bitrate)&&bitrate>0)&&!art)throw new Error('No usable metadata');
+    lastMetadataSuccess=Date.now();
+    const text=title?title.slice(0,180):'Titel nicht verfügbar';
+    if(track.textContent!==text){track.textContent=text;track.classList.toggle('scroll',text.length>38)}
+    dj.textContent='DJ: '+(djName?djName.slice(0,45):'—');
+    listeners.textContent='Listener: '+(count===null?'—':String(count))+
+      ' / '+(capacity===null?'—':String(capacity));
+    quality.textContent='Qualität: '+(Number.isFinite(bitrate)&&bitrate>0?Math.round(bitrate)+' kbps':'—');
+    // Metadata artwork is authoritative; only a genuinely invalid image uses the preexisting fallback.
+    if(art){try{const url=new URL(art,'https://webradio.666soundsdesign-broadcaster.com/');
+      if(url.protocol==='https:'&&url.href!==cover.src)cover.src=url.href;
+    }catch(_){}}
+  }catch(_){markMetadataStale()}
+  finally{clearTimeout(timeout)}
+}
+metadata();setInterval(()=>{if(!document.hidden)metadata();else markMetadataStale()},12000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){metadata();if(!audio.paused){if(sourceIndex<2)enableVisualizer();startVisualizer()}}});
+window.addEventListener('pageshow',()=>{if(!audio.paused){if(sourceIndex<2)enableVisualizer();startVisualizer()}});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+{
+  "system": "666STREAM_STRUCTURE_CONTROL",
+  "authority": "GITHUB_REPOSITORY",
+  "required_order": [
+    "rehydration/PRE_REHYDRATION_SCOPE_GUARD.md",
+    "AUTHORITY_CONTRACT.md",
+    "governance/ZERO_ADDITIONAL_COST_POLICY.md",
+    "CURRENT_POINTER.json",
+    "current/CURRENT_STATE.md",
+    "current/PROJECT_MAP.json",
+    "current/SESSION_GOVERNOR.md",
+    "continuity/PROJECT_CONTINUITY_INDEX.md",
+    "continuity/LIVE_CIRCLE.md",
+    "current/OPERATIONS_CENTER.md",
+    "continuity/NEW_CHAT_CONTRACT.md",
+    "recovery/RECOVERY_CONTRACT.md",
+    "relations/PFS_CSM_BACKUP_CONTRACT.md"
+  ],
+  "resolution_order": [
+    "VERIFY_REPOSITORY_BRANCH_HEAD",
+    "VERIFY_STRUCTURE_CURRENT_POINTER",
+    "VERIFY_AUTHORITY_CONTRACT",
+    "FOLLOW_REQUIRED_ORDER",
+    "RESOLVE_DIRECT_PROJECT_DESCRIPTION_OR_VALID_PROJECT_HANDOFF",
+    "BIND_CHAT_SESSION_TO_ONE_PROJECT",
+    "LOAD_PROJECT_CONTINUITY",
+    "LOAD_ACTIVE_PROJECT_WORK_LAST"
+  ],
+  "invariants": {
+    "FOUND_NE_VERIFIED": true,
+    "READ_NE_REHYDRATED": true,
+    "NEWER_VALID_EVOLUTION_GT_OLDER_VALID_STATE": true,
+    "REPOSITORY_HEAD_NE_ACTIVE_PROJECT": true,
+    "NO_FOREIGN_AUTOACTIVATION": true,
+    "NO_CROSS_PROJECT_AUTOSWITCH": true,
+    "NO_CROSS_CHAT_PROJECT_INHERITANCE": true,
+    "POINTER_LAST": true,
+    "NO_MUTATION_AFTER_POINTER": true
+  },
+  "recovery": {
+    "mode": "BODY_SCOPE_EXACT_HEAD",
+    "zip_pointer_authority": false,
+    "restore_requires_readback": true,
+    "pointer_last_after_restore": true,
+    "cross_project_restore": false
+  },
+  "core_evolution_v1": {
+    "mode": "ADDITIVE_NATIVE_CAPABILITIES",
+    "required_carriers": [
+      "development/DEVELOPMENT_OBLIGATION_LEDGER.json",
+      "rehydration/RELATIONAL_REHYDRATION_CONTRACT.md",
+      "skills/NATIVE_SKILL_REGISTRY.json",
+      "learning/CAUSAL_LEARNING_CONTRACT.md",
+      "integration/PARITY_AND_HANDOFF_CONTRACT.md",
+      "current/CORE_DASHBOARD_CONTRACT.md",
+      "rehydration/RELATIONAL_DEPENDENCY_MAP.json",
+      "integration/ADAPTER_PARITY_LEDGER.json"
+    ],
+    "runtime_helper": "runtime/core-intelligence.mjs",
+    "required_rehydration_stage_after_existing_order": [
+      "RECONCILE_DEVELOPMENT_OBLIGATIONS",
+      "RELATIONAL_CAUSAL_CONTEXT",
+      "RESOLVE_NATIVE_SKILLS_BY_REFERENCE",
+      "RECONCILE_LOCAL_LEARNING",
+      "ADAPTER_PLUGIN_HOST_PARITY_IMPACT",
+      "RENDER_CORE_DEVELOPMENT_POSITION",
+      "READ_VERIFIED_DEPENDENCY_GRAPH",
+      "CHECK_ADAPTER_PARITY_LEDGER",
+      "RESOLVE_MASTER_BRIDGE_VISUAL_PEER_HANDOFF_WHEN_RELEVANT"
+    ],
+    "no_foreign_autoactivation": true,
+    "no_new_root_identity": true,
+    "host_acceptance_separate": true,
+    "visual_master_bridge_handoff": "visual/MASTER_BRIDGE_HANDOFF_NAVIGATION.json"
+  },
+  "codeforge_bridge_direct_binary_20261017": {
+    "registry": "radio-codeforge/bridge/BRIDGE_REGISTRY.json",
+    "contract": "radio-codeforge/bridge/UNIVERSAL_ARTIFACT_BRIDGE_CONTRACT_v1.md",
+    "stage": "RESOLVE_CANONICAL_BRIDGE_BEFORE_ANY_ARTIFACT_TRANSFER",
+    "result": "ISOLATED_DIRECT_GITHUB_BINARY_READBACK_PASS",
+    "original_complete_zip": "NOT_TESTED",
+    "fallback": "EXISTING_WINDOWS_BRIDGE_IF_DIRECT_UNAVAILABLE",
+    "source_scope_only": true,
+    "chat_continuity": "WEBRADIO_DASHBOARD_WCH_RETURN_ANCHOR"
+  },
+  "semantic_visual_intelligence": {
+    "contract": "visual/VISUAL_ENFORCEMENT_CONTRACT.json",
+    "module": "visual/semantic-visual-intelligence.mjs",
+    "stage": "AFTER_CURRENT_REHYDRATION_BEFORE_NATIVE_RESULT_PRESENTATION",
+    "always_for_native_triggers": true,
+    "presentation_only": true,
+    "required_for": [
+      "SYSTEMSTART",
+      "UPDATE",
+      "WEITER",
+      "NEW CHAT",
+      "NEXT CHAT",
+      "AUDIT",
+      "DASHBOARD",
+      "VORNE",
+      "FUCK HORST",
+      "MASTER BRIDGE HANDOFF"
+    ],
+    "host_execution": "READBACK_PENDING",
+    "five_option_contract": "visual/VISUAL_ENFORCEMENT_CONTRACT.json#five_option_contract",
+    "completion_guard": "visual/semantic-visual-intelligence.mjs#visualCompletionGuard",
+    "lifecycle_stage": "AFTER_NATIVE_READBACK_BEFORE_VISUAL_COMPLETION",
+    "plugin_parity": "BOTH_SURFACES_REQUIRE_REAL_RELEASE_READBACK"
+  },
+  "clic_starbridge_whole_network_receipt_20261018": {
+    "status": "STREAM_NATIVE_SOURCE_RECEIPT_READBACK_PASS_CLIC_DELIVERY_CONFIRMATION_PENDING",
+    "handoff_id": "CLIC-STARBRIDGE-WHOLE-NET-666STREAM-20261018-R01",
+    "receipt": "continuity/CLIC_STARBRIDGE_WHOLE_NET_666STREAM_20261018_R01_RECEIPT.json",
+    "receipt_blob": "150a7f59016cc0a7f6e98bf013d5c75b785a7705",
+    "source_commit": "381825f336999a027f526e3f4370b739a4798b27",
+    "source_blob": "4b2f61f064ff4fd239a363749360ba96d595bf12",
+    "recovery": "backup/pre-stream-starbridge-network-source-receipt-20261018",
+    "native_adoption": "NOT_VERIFIED",
+    "host": "NOT_VERIFIED",
+    "automatic_transport": "NOT_VERIFIED",
+    "radio_production_mutation": false,
+    "plugin_impact": "DATA_ONLY",
+    "no_project_autoactivation": true
+  },
+  "webradio_cyberintro_first_paint_update_20261018": {
+    "status": "SOURCE_READBACK_DEPLOY_AND_LIVE_HANDOFF_VERIFIED_EXACT_FADE_TIMING_PARTIAL",
+    "project": "WEBRADIO",
+    "receipt": "recovery/WEBRADIO_CYBERINTRO_FIRST_PAINT_UPDATE_2026-10-18.json",
+    "source_repair_head": "7cc5b469dcc0263da0f42aea55d96b94a85e837e",
+    "release_integrity_run": 38999644030,
+    "cloudflare_deploy_run": 38999644071,
+    "root_public_mirrors": "VERIFIED_BY_IDENTICAL_BLOBS",
+    "first_paint_shell": "VERIFIED_PRESENT_ON_CURRENT_HEAD",
+    "live_handoff": "PASS",
+    "exact_three_fade_count": "PARTIAL",
+    "exact_two_second_hold": "PARTIAL",
+    "no_project_autoswitch": true,
+    "return_anchor": "WEBRADIO_MAIN_PLAYER_CYBERINTRO_POST_REPAIR"
+  },
+  "cost_governance": {
+    "contract": "governance/ZERO_ADDITIONAL_COST_POLICY.md",
+    "inheritance": "ALL_NATIVE_REGISTERED_PROJECTS_AND_CODEFORGE",
+    "per_action_cost_gate": true,
+    "new_charges_without_owner_approval": "FORBIDDEN",
+    "unknown_cost": "COST_BLOCKED",
+    "foreign_activation": false,
+    "plugin_release_impact": "NONE_UNTIL_NATIVE_ADOPTION",
+    "provider_cost_verification": "REQUIRED_PER_ACTION",
+    "required_rehydration": true,
+    "check_before_external_operations": true,
+    "missing_policy": "COST_BLOCKED"
+  }
+}

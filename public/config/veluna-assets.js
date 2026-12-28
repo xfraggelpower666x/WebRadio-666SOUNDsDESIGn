@@ -1,3 +1,50 @@
+/*
+ * SYSTEM_MEDIA_CANONICAL_LAUNCH_GUARD_v1
+ * Player-only safety rail for stale GitHub Pages media ownership.
+ * It does NOT alter GitHub/Cloudflare deployment, Pages settings, DNS, workers or repo automation.
+ * If an old player surface is actually running on xfraggelpower666x.github.io, relinquish audio
+ * and navigate that player surface to the canonical WebRadio origin before shared media ownership starts.
+ */
+(() => {
+  'use strict';
+  const CANONICAL_ORIGIN = 'https://webradio.666soundsdesign-broadcaster.com';
+  const LEGACY_PLAYER_HOST = 'xfraggelpower666x.github.io';
+  const host = String(window.location?.hostname || '').toLowerCase();
+  if (host !== LEGACY_PLAYER_HOST) return;
+
+  const path = String(window.location?.pathname || '/').toLowerCase();
+  const declaredPage = String(document.body?.dataset?.velunaPage || '').toLowerCase();
+  const hasAudioSurface = Boolean(document.getElementById('radio') || document.querySelector('audio'));
+  const knownPlayerRoute = path === '/' || path.startsWith('/external-player') || path.startsWith('/extern') || path.startsWith('/veluna') || path.startsWith('/internal');
+  const declaredPlayer = declaredPage === 'main' || declaredPage === 'veluna' || declaredPage === 'internal';
+  if (!hasAudioSurface && !knownPlayerRoute && !declaredPlayer) return;
+
+  let route = '/';
+  if (declaredPage === 'veluna' || path.startsWith('/veluna')) route = '/veluna/';
+  else if (declaredPage === 'internal' || path.startsWith('/internal')) route = '/internal/';
+
+  const target = new URL(route, CANONICAL_ORIGIN);
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    if (params.get('autoplay') === '1') target.searchParams.set('autoplay', '1');
+  } catch (_) {}
+
+  const audio = document.getElementById('radio') || document.querySelector('audio');
+  if (audio) {
+    try { audio.pause?.(); } catch (_) {}
+    try { audio.removeAttribute?.('src'); audio.load?.(); } catch (_) {}
+  }
+
+  window.__S666_MEDIA_CANONICAL_REDIRECT__ = Object.freeze({
+    version: '1.0.0',
+    fromHost: host,
+    route,
+    target: target.toString(),
+    reason: 'legacy-github-pages-player-owner'
+  });
+  try { window.location.replace(target.toString()); } catch (_) {}
+})();
+
 /* Zentrale VELUNA-Asset-, Branding- und Shared-Infrastructure-Quelle. */
 window.VELUNA_ASSETS = Object.freeze({
   release: 'FULLVERSION_CENTRAL_REACTIVE_VISUAL_POLICY_v1.2.30',
@@ -10,17 +57,28 @@ window.VELUNA_ASSETS = Object.freeze({
   bottomBanner: '/assets/veluna/banner/veluna-bottom-banner.webp',
   splashWebm: '/assets/veluna/splash/veluna-loading-splash.webm',
   splashMp4: '/assets/veluna/splash/veluna-loading-splash.mp4',
+  bootBackground: '/assets/boot-screen/lyvra-radio-boot.jpg',
+  bootTemplate: '/components/boot-screen/boot-screen.html',
   manifest: '/veluna.webmanifest'
 });
 
 /*
  * Shared infrastructure bootstrap v181.
  * Wird von 666 PLAYER, VELUNA und internem Notfallplayer geladen.
- * Lädt designneutral: Overlay-Safe-Area, zentrale Audio-/Gerätepolicy und Artwork-Priorität.
+ * Lädt designneutral: zentralen Radio-Bootscreen, Overlay-Safe-Area,
+ * zentrale Audio-/Gerätepolicy und Artwork-Priorität.
  */
 (() => {
   'use strict';
-  const version = '2026-07-23-reactive-visual-v183';
+  const version = '2026-08-17-native-mute-ticker-v185';
+  const muteVersion = '2026-09-01-owner-collision-v1';
+  const bootVersion = '2026-08-12-unified-lockscreen-boot-v3';
+  const discordRecoveryVersion = '2026-08-21-discord-startup-recovery-v1';
+  const mainVisualRepairVersion = '2026-08-23-active-single-logo-owner-v7';
+  const playerStageVersion = '2026-08-23-header-owner-cascade-v2';
+  const mainVelunaAdapterVersion = '2026-09-02-mobile-mff-marquee-owner-v1';
+  const velunaThemeVersion = '2026-08-23-iphone-bottom-history-owner-v1';
+  const fraggelPulseBpmVersion = '2026-08-29-v1';
   const head = document.head || document.documentElement;
   if (!head) return;
 
@@ -144,8 +202,34 @@ window.VELUNA_ASSETS = Object.freeze({
     head.appendChild(script);
   });
 
+  /*
+   * CENTRAL_RADIO_BOOT_OWNER_v2
+   * Ein Owner für Hub/Main, iPhone, Android, VELUNA und internen Notfallplayer.
+   * Zusätzlich setzt der Owner die routenspezifische PWA-/Lockscreen-Identität.
+   */
+  loadStyle(`/css/central-boot-screen.css?v=${bootVersion}`, 'smfpCentralRadioBoot');
+  window.__S666_CENTRAL_BOOT_LOAD_STATE__ = window.S666CentralBootScreen ? 'loaded' : 'pending';
+  void loadCurrentScript(
+    `/js/central-boot-screen.js?v=${bootVersion}`,
+    'smfpCentralRadioBoot',
+    () => !!window.S666CentralBootScreen
+  ).then(() => {
+    window.__S666_CENTRAL_BOOT_LOAD_STATE__ = 'loaded';
+  }).catch(() => {
+    window.__S666_CENTRAL_BOOT_LOAD_STATE__ = 'error';
+  });
+
   loadStyle(`/core/overlay/overlay-core.css?v=${version}`, 'smfpOverlayCore');
   loadStyle(`/css/audio-policy-core.css?v=${version}`, 'smfpAudioPolicy');
+  loadStyle(`/css/all-player-mute.css?v=${version}`, 's666AllPlayerMute');
+  loadStyle(`/css/main-player-visual-repair-20260821.css?v=${mainVisualRepairVersion}`, 's666MainVisualRepair');
+  const existingVelunaTheme = document.querySelector('link[href*="/css/veluna-theme.css"]');
+  if (existingVelunaTheme) existingVelunaTheme.href = `/css/veluna-theme.css?v=${velunaThemeVersion}`;
+  const existingPlayerStage = document.querySelector('link[href*="/css/player-stage-v2.css"]');
+  if (existingPlayerStage) existingPlayerStage.href = `/css/player-stage-v2.css?v=${playerStageVersion}`;
+  loadStyle(`/css/main-veluna-adapter.css?v=${mainVelunaAdapterVersion}`, 's666MainVelunaAdapter');
+  void loadScript(`/js/main-veluna-adapter.js?v=${mainVelunaAdapterVersion}`, 's666MainVelunaAdapter', () => !!window.__S666_MAIN_VELUNA_ADAPTER__).catch(() => {});
+  void loadScript(`/js/fraggel-pulse-bpm.js?v=${fraggelPulseBpmVersion}`, 's666FraggelPulseBpm', () => !!window.S666FraggelPulseBpm?.version).catch(() => {});
 
   const activateOverlay = () => {
     try {
@@ -163,6 +247,8 @@ window.VELUNA_ASSETS = Object.freeze({
   const audioReady = () => !!window.SMFPBoostCore?.centralPolicyVersion;
   const policyReady = () => !!window.SMFPAudioPolicyUI;
   const artworkReady = () => !!window.SMFPArtworkCore;
+  const muteReady = () => !!window.S666AllPlayerMute?.version;
+  const discordRecoveryReady = () => !!window.S666DiscordStartupRecovery?.version;
 
   void loadCurrentScript(`/js/boost-core.js?v=${version}`, 'smfpBoostCore', audioReady)
     .then(() => loadScript(`/js/audio-policy-core.js?v=${version}`, 'smfpAudioPolicy', policyReady))
@@ -171,9 +257,21 @@ window.VELUNA_ASSETS = Object.freeze({
     })
     .catch(() => {});
 
+  void loadScript(`/js/all-player-mute.js?v=${muteVersion}`, 's666AllPlayerMute', muteReady)
+    .then(() => {
+      try { window.S666AllPlayerMute?.sync?.(); } catch (_) {}
+    })
+    .catch(() => {});
+
   void loadScript(`/js/artwork-core.js?v=${version}`, 'smfpArtworkCore', artworkReady)
     .then(() => {
       try { window.SMFPArtworkCore?.enforce?.(); } catch (_) {}
     })
     .catch(() => {});
+
+  void loadScript(
+    `/js/discord-startup-autopost-recovery.js?v=${discordRecoveryVersion}`,
+    's666DiscordStartupRecovery',
+    discordRecoveryReady
+  ).catch(() => {});
 })();

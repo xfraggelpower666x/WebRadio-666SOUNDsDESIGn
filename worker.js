@@ -44,14 +44,14 @@ async function darkDancerResponse(request, env) {
 // ==========================================
 
 const PRIMARY_STREAM_URLS = [
+  "https://my.idjstream.com:8686/stream",
+  "http://my.idjstream.com:8686/stream",
   "https://my.idjstream.com/666soundsdesign/stream",
-  "https://my.idjstream.com/666soundsdesign",
-  "http://my.idjstream.com/666soundsdesign/stream",
-  "http://my.idjstream.com/666soundsdesign"
+  "https://my.idjstream.com/666soundsdesign"
 ];
 const FALLBACK_STREAM_URLS = [
-  "https://my.idjstream.com:8686/stream",
-  "https://my.idjstream.com:8686",
+  "https://my.idjstream.com/666soundsdesign/stream",
+  "https://my.idjstream.com/666soundsdesign",
   "http://my.idjstream.com:8686/stream",
   "http://my.idjstream.com:8686"
 ];
@@ -71,7 +71,7 @@ let radioRuntimeCache = { expiresAt: 0, value: null, source: "none" };
 
 const DEFAULT_RADIO_RUNTIME_CONFIG = Object.freeze({
   schema: "radio-runtime-config-v2",
-  version: 2,
+  version: 5,
   primaryStream: PRIMARY_STREAM_URLS[0],
   backupStream: FALLBACK_STREAM_URLS[0],
   emergencyStream: FALLBACK_STREAM_URLS_ALT[0],
@@ -240,7 +240,7 @@ const HTML = `<!DOCTYPE html>
   </main>
 
   <script type="module" src="/js/app.js?v=smfp-v83-discord-embed-pc-iphone-integration-20260505-0245"></script>
-  <script src="/config/veluna-assets.js?v=2026-07-09-veluna-v1212"></script>
+  <script src="/config/veluna-assets.js?v=2026-08-17-native-mute-ticker-v185"></script>
   <script src="/js/admin-auth-client.js?v=2026-07-24-autoskip-auth-v1222"></script>
   <script src="/js/skip-control.js?v=2026-07-24-autoskip-authority-v2"></script>
   <script src="/js/player-alert-client.js?v=2026-07-19-overlay-inert-v121"></script>
@@ -759,7 +759,8 @@ async function handlePlayerAlertV152(request, env){
       if(last && (now - last) < PLAYER_ALERT_RATE_MS) return playerAlertJson({ok:false,error:'rate_limited',retryAfterMs:PLAYER_ALERT_RATE_MS - (now-last)},429);
     }
     const alert = {ok:true,active:true,id:String(now)+'-'+Math.random().toString(36).slice(2,8),message,username,senderId,clientId:senderId,createdAt:new Date(now).toISOString(),timestamp:now,version:playerAlertCleanText(payload.version||''),source:playerAlertCleanText(payload.source||'web-player')};
-    const backend = await playerAlertBackendFetch(env, '/send', {method:'POST', body:JSON.stringify(alert)});
+    const backendAlert = Object.assign({}, alert, {rateKey});
+    const backend = await playerAlertBackendFetch(env, '/send', {method:'POST', body:JSON.stringify(backendAlert)});
     if(backend && backend.ok){
       await playerAlertKvPut(env, rateKvKey, {last:now}, 180);
       return playerAlertJson(Object.assign({ok:true,delivered:true,source:'backend',fallback:false}, backend.data));
@@ -923,6 +924,45 @@ function isVelunaPlayerPath(pathname){
   const path = normalizedRoutePath(pathname);
   return path === '/veluna' || path === '/veluna/index.html';
 }
+function isTwitchPlayerPath(pathname){
+  const path = normalizedRoutePath(pathname);
+  return path === '/twitch' || path === '/twitch/index.html';
+}
+async function serveTwitchPlayer(request, env){
+  if(request.method !== 'GET' && request.method !== 'HEAD'){
+    return new Response(JSON.stringify({ok:false,error:'method_not_allowed',allowed:['GET','HEAD']}),{status:405,headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store','allow':'GET, HEAD'}});
+  }
+  const response = await serveProjectAsset(request, env, "/TWITCH/index.html") || await serveProjectAsset(request, env, "/twitch/index.html");
+  if(!response){
+    return new Response("TWITCH visual player asset unavailable",{status:503,headers:{"content-type":"text/plain; charset=UTF-8","cache-control":"no-store","x-player-mode":"twitch-asset-missing"}});
+  }
+  const headers = new Headers(response.headers);
+  headers.set("cache-control","no-store, no-cache, must-revalidate, max-age=0");
+  headers.set("pragma","no-cache");
+  headers.set("expires","0");
+  headers.set("content-location","/TWITCH");
+  headers.set("x-player-mode","twitch-audio-reactive-visual");
+  headers.set("x-player-version","v1");
+  return new Response(request.method === "HEAD" ? null : response.body,{status:response.status,statusText:response.statusText,headers});
+}
+async function proxyTwitchStream(request, env){
+  // TWITCH/stream nutzt dieselbe getestete Quellenreihenfolge wie /stream.
+  // Die veralteten harten URLs (…/666soundsdesign/stream und …/8686/stream liefern 502)
+  // werden nach der laeufigen Runtime-Config aufgefuellt und zuletzt probiert.
+  const configured = await loadRadioRuntimeConfig(request, env);
+  const order = [];
+  if (configured && Array.isArray(configured.primaryStreams)) order.push(...configured.primaryStreams);
+  order.push(
+    'https://my.idjstream.com:8686/stream',
+    'http://my.idjstream.com:8686/stream',
+    'https://my.idjstream.com/666soundsdesign/stream',
+    'http://my.idjstream.com/666soundsdesign/stream'
+  );
+  const seen = new Set();
+  const urls = order.filter(u => u && !seen.has(u) && (seen.add(u), true));
+  const plans = urls.map((u, i) => ({ name: 'twitch-' + i, urls: [u] }));
+  return proxyStreamPlan(request, env, plans, 'twitch_stream_proxy_failed');
+}
 async function serveVelunaPlayer(request, env){
   if(request.method !== 'GET' && request.method !== 'HEAD'){
     return new Response(JSON.stringify({ok:false,error:'method_not_allowed',allowed:['GET','HEAD']}),{status:405,headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store','allow':'GET, HEAD'}});
@@ -937,7 +977,7 @@ async function serveVelunaPlayer(request, env){
   headers.set("expires","0");
   headers.set("content-location","/veluna/");
   headers.set("x-player-mode","veluna-lyvra-minimal");
-  headers.set("x-player-version","v1.2.12");
+  headers.set("x-player-version","v1.2.22");
   headers.set("x-veluna-route-lock","standalone-only");
   return new Response(request.method === "HEAD" ? null : response.body,{status:response.status,statusText:response.statusText,headers});
 }
@@ -975,6 +1015,7 @@ function s666RouteTable() {
     { priority: 6, route: "/api/admin/skip + /skip", handler: "handleSkipApi", purpose: "protected shoutcast autodj skip" },
     { priority: 9, route: "/external-player /extern", handler: "root alias", purpose: "external player alias" },
     { priority: 10, route: "/veluna", handler: "serveVelunaPlayer", purpose: "VELUNA LYVRA minimal recovery player" },
+    { priority: 10.5, route: "/TWITCH + /TWITCH/stream", handler: "serveTwitchPlayer / proxyTwitchStream", purpose: "Twitch audio-reactive visual stream page" },
     { priority: 11, route: "/internal", handler: "embedded internal player", purpose: "existing internal emergency player" },
     { priority: 12, route: "/stream", handler: "stream proxy/failover", purpose: "primary stream" },
     { priority: 13, route: "/fallback-stream", handler: "fallback stream proxy", purpose: "hard fallback stream" },
@@ -1095,14 +1136,49 @@ function requestAcceptsHtml(request){
   return accept.includes("text/html") || accept === "" || accept.includes("*/*");
 }
 
+// AMARIS war bis v1.2.7 eigener Miniplayer, ab v1.2.8 kanonisch VELUNA.
+// Diese Aliases bewusst als 308 auf /veluna/ halten (nicht Hauptplayer, nicht 404).
+const AMARIS_LEGACY_PATHS = new Set([
+  "/amaris",
+  "/amaris/index.html"
+]);
+
 export default {
   async fetch(request, env, ctx){
 
     const __darkDancerResponse = await darkDancerResponse(request, env);
     if (__darkDancerResponse) return __darkDancerResponse;
+    // LEGACY_ROUTE_AMARIS_308: alte AMARIS-Aliases bleiben kompatibel, sondern landen
+    // dauerhaft auf dem kanonischen VELUNA-Player (nicht auf dem Hauptplayer, nicht 404).
+    if (AMARIS_LEGACY_PATHS.has(normalizedRoutePath(new URL(request.url).pathname))) {
+      return new Response(null, {
+        status: 308,
+        headers: {
+          location: "/veluna/",
+          "cache-control": "public, max-age=3600",
+          "x-legacy-route": "amaris-to-veluna"
+        }
+      });
+    }
 const url=new URL(request.url);
     if(isVelunaPlayerPath(url.pathname)) return await serveVelunaPlayer(request, env);
+    if(isTwitchPlayerPath(url.pathname)) return await serveTwitchPlayer(request, env);
+    if(normalizedRoutePath(url.pathname) === '/twitch/stream') return await proxyTwitchStream(request, env);
     if (url.pathname === "/health") return s666LiveHealth(request, env);
+    // 666STREAM: ausschliesslich lesbare, echte Shoutcast-Statistik; Stream- und Metadata-Routen bleiben unberuehrt.
+    if(url.pathname==="/api/shoutcast/stats" && (request.method==="GET" || request.method==="HEAD")){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),4500);
+      try{
+        const upstream=await fetch("https://my.idjstream.com:8686/stats?sid=1&json=1",{signal:controller.signal,headers:{"accept":"application/json"},cf:{cacheTtl:0}});
+        if(!upstream.ok)throw new Error("shoutcast_http_"+upstream.status);
+        const json=await upstream.json();
+        const take=key=>{const value=Number(json[key]);return Number.isSafeInteger(value)&&value>=0?value:null;};
+        return s666Json({ok:true,source:"shoutcast-dnas-v2",timestamp:new Date().toISOString(),currentlisteners:take("currentlisteners"),peaklisteners:take("peaklisteners"),uniquelisteners:take("uniquelisteners"),maxlisteners:take("maxlisteners"),streamstatus:take("streamstatus")});
+      }catch(error){
+        return s666Json({ok:false,error:"shoutcast_stats_unavailable"},502);
+      }finally{clearTimeout(timeout)}
+    }
     if (url.pathname === "/api/runtime-config/status" && (request.method === "GET" || request.method === "HEAD")) {
       const runtime = await loadRadioRuntimeConfig(request, env, true);
       return s666Json({
@@ -1188,6 +1264,19 @@ const url=new URL(request.url);
     }
     if(url.pathname==="/config/stream.config.js"){
       return new Response(CONFIG_JS,{headers:{"content-type":"application/javascript; charset=UTF-8"}});
+    }
+
+    // Dedicated third-party iframe route: permit framing only for this public embed document.
+    // No wildcard frame policy for the main radio or privileged endpoints.
+    if(url.pathname==="/embed/miniplayer.html" && (request.method==="GET" || request.method==="HEAD")){
+      const embedded=await serveProjectAsset(request,env,"/embed/miniplayer.html");
+      if(!embedded)return new Response("Not found",{status:404});
+      const headers=new Headers(embedded.headers);
+      headers.delete("x-frame-options");
+      headers.set("content-security-policy","frame-ancestors https:;");
+      headers.set("cache-control","no-cache, must-revalidate");
+      headers.set("x-content-type-options","nosniff");
+      return new Response(embedded.body,{status:embedded.status,statusText:embedded.statusText,headers});
     }
 
     if(url.pathname==="/dashboard" || url.pathname==="/dashboard/"){

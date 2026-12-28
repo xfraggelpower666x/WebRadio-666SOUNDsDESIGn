@@ -53,7 +53,10 @@ async function walk(directory) {
   }
   return out;
 }
-const files = await walk(rootPath);
+const repositoryFiles = await walk(rootPath);
+// 666STREAM is a multi-project repository. The WebRadio release audit owns the
+// radio production tree, not independent native project workspaces under projects/.
+const files = repositoryFiles.filter(file => relative(rootPath, file).split(sep)[0] !== "projects");
 const nestedZips = files.filter(file => file.toLowerCase().endsWith(".zip"));
 const bytecode = files.filter(file => /(?:__pycache__|\.pyc$)/i.test(file));
 if (nestedZips.length) throw new Error(`nested ZIP files forbidden: ${nestedZips.map(file => relative(rootPath, file)).join(", ")}`);
@@ -185,6 +188,11 @@ for (const addon of ["radio-admin-config-addon.js", "discord-notify-addon-v3.js"
 if (packageJson.version !== release.version) throw new Error("package/release version drift");
 const versionCore = await readFile(new URL("js/version-core.js", rootUrl), "utf8");
 if (!versionCore.includes(release.frontendVersion) || !versionCore.includes(release.build)) throw new Error("frontend version core drift");
+const workerSource = await readFile(new URL("worker.js", rootUrl), "utf8");
+if (!workerSource.includes(`"x-player-version","v${release.version}"`)) throw new Error("x-player-version drift");
+if (!workerSource.includes('"/amaris/index.html"')) throw new Error("AMARIS legacy redirect missing");
+const publicPackage = JSON.parse(await readFile(new URL("public/package.json", rootUrl), "utf8"));
+if (publicPackage.version !== release.version) throw new Error("public package version drift");
 
 console.log(JSON.stringify({
   ok: true,

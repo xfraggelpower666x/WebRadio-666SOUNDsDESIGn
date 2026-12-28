@@ -1,27 +1,92 @@
 /*
  * 666SOUNDsDESIGn authoritative Auto-DJ skip controller.
- * All players delegate interactive auth and the protected API request to this module.
+ * All players delegate interactive Player Admin auth and the protected same-origin API request to this module.
+ * The dedicated AutoDJ Worker secret is server-side only.
  */
 (function () {
   'use strict';
   if (window.S666SkipControl) return;
 
   var inFlight = false;
+  var skipNoticeTimer = 0;
 
   function dispatch(detail) {
     try { window.dispatchEvent(new CustomEvent('s666:skip-state', { detail: detail || {} })); } catch (_) {}
   }
 
+  function cleanTrack(value) {
+    return String(value == null ? '' : value).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 320);
+  }
+
+  function skipNoticeText(data) {
+    var previous = cleanTrack(data && data.previousTrack);
+    var current = cleanTrack(data && data.currentTrack);
+    if (!previous && !current) return '';
+    if (previous && current) return 'SKIPPED · PREVIOUS: ' + previous + '  ◆  NOW: ' + current;
+    if (current) return 'SKIPPED TO: ' + current;
+    return 'SKIPPED · PREVIOUS: ' + previous;
+  }
+
+  function setTemporaryText(element, text) {
+    if (!element || !text) return;
+    if (!element.dataset.s666SkipOriginal) element.dataset.s666SkipOriginal = element.textContent || '';
+    element.textContent = text;
+    element.dataset.s666SkipNotice = '1';
+  }
+
+  function restoreTemporaryText(element, text) {
+    if (!element || element.dataset.s666SkipNotice !== '1') return;
+    if ((element.textContent || '') === text) element.textContent = element.dataset.s666SkipOriginal || '';
+    delete element.dataset.s666SkipOriginal;
+    delete element.dataset.s666SkipNotice;
+  }
+
+  function showSkipTickerNotice(data) {
+    var text = skipNoticeText(data);
+    if (!text) return;
+    clearTimeout(skipNoticeTimer);
+
+    var targets = [];
+    function add(element) { if (element && targets.indexOf(element) < 0) targets.push(element); }
+
+    add(document.getElementById('nowPlayingTicker'));
+    add(document.querySelector('#mffApp .mff-title h1 span'));
+    add(document.querySelector('#mffApp .mff-title h1'));
+    add(document.getElementById('nowPlaying'));
+    add(document.getElementById('nowPlayingClone'));
+
+    targets.forEach(function (element) { setTemporaryText(element, text); });
+
+    var tickerTrack = document.getElementById('tickerTrack');
+    if (tickerTrack) {
+      tickerTrack.classList.remove('is-static');
+      tickerTrack.classList.add('is-running');
+    }
+
+    try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+
+    skipNoticeTimer = setTimeout(function () {
+      targets.forEach(function (element) { restoreTemporaryText(element, text); });
+      try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+      skipNoticeTimer = 0;
+    }, 9000);
+  }
+
   function normalizeError(response, data) {
-    if (data && (data.retryAfterMs || data.remainingMs)) return 'Skip-Cooldown: ' + Math.max(1, Math.ceil(Number(data.retryAfterMs || data.remainingMs) / 1000)) + ' s';
+    if (data && (data.retryAfterMs || data.remainingMs)) {
+      return 'Skip-Cooldown: ' + Math.max(1, Math.ceil(Number(data.retryAfterMs || data.remainingMs) / 1000)) + ' s';
+    }
     var code = String((data && (data.error || data.message)) || (response ? 'HTTP ' + response.status : 'skip_failed'));
     var messages = {
-      myidj_admin_token_missing: 'MyIDJ-Worker-Token fehlt im Haupt-Worker. Das Player-Passwort ist nicht die Ursache.',
-      myidj_admin_token_rejected: 'MyIDJ-Worker-Token wurde abgelehnt. ADMIN_TOKEN und MYIDJ_WORKER_ADMIN_TOKEN müssen übereinstimmen.',
-      skip_target_not_configured: 'Der MyIDJ-Worker hat kein gültiges Shoutcast-Skip-Ziel konfiguriert.',
-      myidj_skip_unreachable: 'Der zentrale MyIDJ-Skip-Worker ist nicht erreichbar.',
-      myidj_skip_timeout: 'Der zentrale MyIDJ-Skip-Worker antwortet nicht rechtzeitig.',
-      myidj_worker_exception: 'Der zentrale MyIDJ-Skip-Worker meldet einen internen Fehler.'
+      autodj_skip_access_token_missing: 'AutoDJ-Skip-Worker-Token fehlt im Haupt-Worker.',
+      autodj_skip_access_token_rejected: 'AutoDJ-Skip-Worker-Token wurde abgelehnt.',
+      autodj_skip_url_missing: 'AutoDJ-Skip-Worker-URL fehlt im Haupt-Worker.',
+      autodj_skip_unreachable: 'Der dedizierte AutoDJ-Skip-Worker ist nicht erreichbar.',
+      autodj_skip_timeout: 'Der dedizierte AutoDJ-Skip-Worker antwortet nicht rechtzeitig.',
+      autodj_sonicpanel_login_failed: 'Der dedizierte Worker konnte SonicPanel nicht anmelden.',
+      autodj_skip_not_verified: 'SonicPanel hat den Skip nicht eindeutig bestätigt.',
+      auth_token_missing: 'Keine aktive Player-Admin-Sitzung.',
+      origin_rejected: 'Die Player-Anfrage wurde wegen ungültiger Herkunft abgelehnt.'
     };
     return messages[code] || code;
   }
@@ -32,7 +97,7 @@
       throw new Error('admin_auth_client_missing');
     }
     return window.S666AdminAuth.ensure({
-      message: options.prompt || 'Player-Admin-Passwort für Auto-DJ Skip eingeben (nicht Shoutcast-Login):'
+      message: options.prompt || 'Player-Admin-Passwort für Auto-DJ Skip eingeben (nicht SonicPanel/Shoutcast-Login):'
     });
   }
 
@@ -41,8 +106,8 @@
     return window.S666AdminAuth.check(Boolean(force));
   }
 
-  async function postViaAdminAuth(path, payload) {
-    var response = await window.S666AdminAuth.fetch(path, {
+  async function postViaAdminAuth(payload) {
+    var response = await window.S666AdminAuth.fetch('/api/admin/skip', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       credentials: 'same-origin',
@@ -63,23 +128,19 @@
     try {
       if (options.ensureAuth !== false) await ensureInteractiveAuth(options);
       dispatch({ phase: 'sending' });
-      var payload = { source: options.source || 'player-stage-v2' };
-      var result = await postViaAdminAuth('/api/admin/skip', payload);
+
+      var result = await postViaAdminAuth({ source: options.source || 'player-stage-v2' });
       var response = result.response;
       var data = result.data;
-
-      if ((!response.ok || data.ok !== true) && (data.error === 'skip_not_configured' || data.error === 'skip_upstream_unreachable' || data.error === 'skip_timeout')) {
-        result = await postViaAdminAuth('/api/radio/skip', Object.assign({}, payload, { fallback: 'myidj-compat' }));
-        response = result.response;
-        data = result.data;
-      }
 
       if (!response.ok || data.ok !== true) {
         var error = normalizeError(response, data);
         dispatch({ phase: 'error', error: error, status: response.status });
         return { ok: false, error: error, status: response.status, data: data };
       }
-      dispatch({ phase: 'success', data: data });
+
+      showSkipTickerNotice(data);
+      dispatch({ phase: 'success', data: data, previousTrack: data.previousTrack || '', currentTrack: data.currentTrack || '' });
       return { ok: true, data: data };
     } catch (error) {
       var message = error && error.message ? error.message : 'skip_unreachable';
@@ -91,9 +152,11 @@
   }
 
   window.S666SkipControl = {
+    version: '2.1.0-all-player-skip-ticker',
     check: check,
     ensure: ensureInteractiveAuth,
     skip: skip,
+    showSkipTickerNotice: showSkipTickerNotice,
     isBusy: function () { return inFlight; }
   };
 })();

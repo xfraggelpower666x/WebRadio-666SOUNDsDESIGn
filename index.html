@@ -16,12 +16,16 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<script src="/js/audio-meter-policy.js?v=signal-r1"></script>
   <meta name="s666-cache-burst" content="audit-repair-v1-1-0-20260625" />
   <meta name="smfp-version" content="v2026.07.12-veluna16" />
   <!-- ROOT_MIGRATION_REPAIR_v1: external-player wurde als Hauptplayer in Root verlagert. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>666SOUNDsDESIGn Radio — Root Main Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/design-tokens.css?v=2026-06-15-fix1" />
   <link rel="stylesheet" href="/css/base.css?v=2026-06-15-fix1" />
   <link rel="stylesheet" href="/css/shared-status.css?v=2026-06-15-fix1" />
@@ -41,10 +45,13 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 <meta name="apple-mobile-web-app-title" content="666 WebRadio">
 <meta name="application-name" content="666 WebRadio">
 
+  <!-- Main / iPhone: preload the existing single boot owner; never hide the page if it fails. -->
+  <link rel="stylesheet" href="/css/central-boot-screen.css?v=20261017-two-phase-first-paint-r03">
+  <script src="/js/central-boot-screen.js?v=20261017-two-phase-first-paint-r03" defer></script>
   <link rel="stylesheet" href="/css/addons/discord-player-addon-v3.css?v=2026-06-15-fix1">
   <script src="/js/version-core.js?v=smfp-v2026-07-08-veluna128"></script>
   <script src="/js/boost-core.js?v=2026-06-15-fix1"></script>
-  <script src="/js/audio-start-core.js?v=2026-07-12-v1217"></script>
+  <script src="/js/audio-start-core.js?v=20260903-main-boot-body-mount-v3"></script>
   <link rel="stylesheet" href="/core/overlay/overlay-core.css?v=2026-06-15-fix1">
   <script src="/js/overlay-core.js?v=2026-06-15-fix1"></script>
 
@@ -67,18 +74,52 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 <!-- SMFP_v159_PC_BOTTOM_GEOMETRY_DUAL_EQ_FINAL
      Scope: PC lower now-playing geometry only. No transport, ticker logic, discord backend, worker/stream, or mobile layout changes. -->
 
-<link rel="stylesheet" href="/css/phase10-stability-iphone-panel-hud.css?v=2026-06-15-fix1">
+<link rel="stylesheet" href="/css/phase10-stability-iphone-panel-hud.css?v=2026-09-20-mobile-recovery-v2">
 
   
     <link rel="stylesheet" href="/css/player-patches.css?v=2026-06-25-hardlock1" />
-  <link rel="stylesheet" href="/css/player-stage-v2.css?v=2026-07-24-balanced-headroom-v14" />
+  <link rel="stylesheet" href="/css/player-stage-v2.css?v=2026-09-05-main-header-brand-v1" />
   <link rel="stylesheet" href="/css/eq-overlay.css?v=2026-06-15-fix1">
-  <link rel="stylesheet" href="/css/mobile-patches.css?v=2026-06-15-fix1">
+  <link rel="stylesheet" href="/css/mobile-patches.css?v=2026-09-05-header-panels-led-idle-v1">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/veluna/icons/icon-192x192.png?v=veluna-v1212">
   <meta name="msapplication-TileColor" content="#12061f">
   <meta name="msapplication-TileImage" content="/assets/veluna/icons/icon-192x192.png?v=veluna-v1212">
+<style id="lyvra-site-link-style">.lyvra-site-link{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:80;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid #ff62d5;border-radius:999px;background:rgba(24,6,42,.94);color:#fff;text-decoration:none;font:700 12px/1.2 system-ui,Arial,sans-serif;box-shadow:0 0 14px rgba(255,66,202,.35);max-width:calc(100vw - 20px)}.lyvra-site-link:hover,.lyvra-site-link:focus-visible{background:#48165c;outline:2px solid #52efff;outline-offset:2px}@media(max-width:520px){.lyvra-site-link{font-size:11px;padding:5px 8px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}}</style>
+  <link rel="stylesheet" href="/js/system-extra/govee/govee-panel.css?v=20261116">
 </head>
 <body data-veluna-ui="1" data-veluna-page="main">
+  <!-- MAIN/iPhone CYBERINTRO first-paint surface. The existing Central Boot JS remains the only lifecycle owner. -->
+  <main id="s666CentralBoot" class="s666boot-scene s666boot-static-preflight" aria-labelledby="s666boot-title" data-state="booting" data-player="preflight" data-player-route="/" data-boot-owner="20261017-main-iphone-static-first-paint-r03" data-boot-skin="main-cyber-hud-v1">
+    <div class="s666boot-main-hud" data-main-cyber-hud="1" aria-live="polite">
+      <div class="s666boot-main-grid" aria-hidden="true"></div>
+      <div class="s666boot-main-reactor" aria-hidden="true"></div>
+      <div class="s666boot-main-circuit s666boot-main-circuit-left" aria-hidden="true"></div>
+      <div class="s666boot-main-circuit s666boot-main-circuit-right" aria-hidden="true"></div>
+      <p class="s666boot-main-system">SYSTEM ONLINE</p>
+      <h1 id="s666boot-title" class="s666boot-main-title">666 CYBER BOOT</h1>
+      <div class="s666boot-main-logo-wrap" aria-hidden="true">
+        <div class="s666boot-main-six-arc"><span>6</span><span>6</span><span>6</span></div>
+        <img class="s666boot-main-logo" src="/assets/boot-screen/666-cyber-hud-main-logo.webp?v=20260913-main-cyber-hud-v1" alt="">
+        <div class="s666boot-main-om">ॐ</div>
+        <div class="s666boot-main-eye s666boot-main-eye-left"></div><div class="s666boot-main-eye s666boot-main-eye-right"></div>
+      </div>
+      <div class="s666boot-main-label s666boot-main-label-left" data-text="666SOUNDsDESIGn">666SOUNDsDESIGn</div>
+      <div class="s666boot-main-label s666boot-main-label-right" data-text="© FRAGGLEPOWER666">© FRAGGLEPOWER666</div>
+      <div class="s666boot-main-progress-dock">
+        <p class="s666boot-status" id="s666boot-status">INITIALIZING PLAYER</p>
+        <div class="s666boot-progress-wrap" aria-label="Player boot progress">
+          <div class="s666boot-track" role="progressbar" aria-valuemin="1" aria-valuemax="100" aria-valuenow="1" id="s666boot-track"><div class="s666boot-bar" id="s666boot-bar" style="width:1%"></div></div>
+          <div class="s666boot-percent" id="s666boot-percent">1%</div>
+        </div>
+        <p class="s666boot-phase-label" id="s666boot-phase">CONNECTING RADIO CORE</p>
+        <div class="s666boot-steps" aria-hidden="true">
+          <div class="s666boot-step active" data-step="0">Connect</div><div class="s666boot-step" data-step="1">Audio</div><div class="s666boot-step" data-step="2">Systems</div><div class="s666boot-step" data-step="3">Player</div>
+        </div>
+      </div>
+      <div class="s666boot-main-scanline" aria-hidden="true"></div>
+    </div>
+  </main>
+<a class="lyvra-site-link" href="https://weblyvra.666soundsdesign-broadcaster.com/" target="_blank" rel="noopener noreferrer" aria-label="LYVRA Website in neuem Tab öffnen">💜 LYVRA</a>
   <div class="frame-stage">
     <div class="frame-overlay"></div>
 
@@ -128,10 +169,10 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
       <header class="top-hud systempanel-v74" aria-label="Systempanel">
         <div class="status-cluster status-bar systempanel-grid-v74" aria-label="Systemstatus">
           <div class="systempanel-group systempanel-left led-strip-v108" aria-label="Stream-LEDs Leiste 1">
-            <button id="statusStream" class="status-chip led-state state-main" type="button" title="Stream aktiv — türkis: läuft, pink: Fehler, leer: aus"><span class="status-dot"></span><span class="status-code">STR</span></button>
+            <button id="statusStream" class="status-chip led-state state-empty" type="button" title="Stream aktiv — türkis: läuft, pink: Fehler, leer: aus"><span class="status-dot"></span><span class="status-code">STR</span></button>
             <button id="statusBuffer" class="status-chip led-state state-empty" type="button" title="Stream Buffering — grün: stabil, türkis: normaler Buffer, pink: Unterpufferung, rot: Stall"><span class="status-dot"></span><span class="status-code">SB</span></button>
-            <button id="statusSource" class="status-chip led-state state-external" type="button" title="Source / Quelle — Herkunft des Streams"><span class="status-dot"></span><span class="status-code">SRC</span></button>
-            <button id="statusMeta" class="status-chip led-state state-api" type="button" title="Metadaten aktiv — Titelinformationen werden empfangen"><span class="status-dot"></span><span class="status-code">MET</span></button>
+            <button id="statusSource" class="status-chip led-state state-empty" type="button" title="Source / Quelle — Herkunft des Streams"><span class="status-dot"></span><span class="status-code">SRC</span></button>
+            <button id="statusMeta" class="status-chip led-state state-empty" type="button" title="Metadaten aktiv — Titelinformationen werden empfangen"><span class="status-dot"></span><span class="status-code">MET</span></button>
             <button id="statusWorker" class="status-chip led-state state-empty" type="button" title="Worker — Hintergrundprozess Status"><span class="status-dot"></span><span class="status-code">WRK</span></button>
             <button id="statusAudio" class="status-chip led-state state-empty" type="button" title="Audio-Core — Selbstheilung aktiv"><span class="status-dot"></span><span class="status-code">AUD</span></button>
             <button id="statusWatchdog" class="status-chip led-state state-empty" type="button" title="Watchdog — überwacht Stream-Stabilität"><span class="status-dot"></span><span class="status-code">WCH</span></button>
@@ -139,11 +180,11 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
             <button id="statusMeter" class="status-chip led-state state-empty" type="button" title="Meter — Audio-Level-Anzeige aktiv"><span class="status-dot"></span><span class="status-code">MTR</span></button>
           </div>
 <div class="systempanel-group systempanel-right led-strip-v108" aria-label="Stream-Schalter und Action-LEDs">
-            <button id="mainBtn" class="status-chip led-state state-main is-active source-chip source-mini-chip-v80" type="button" title="Hauptstream — Klick schaltet auf Hauptstream"><span class="status-dot"></span><span class="status-code">H</span></button>
+            <button id="mainBtn" class="status-chip led-state state-empty source-chip source-mini-chip-v80 is-selected" type="button" title="Main Stream — Click to switch to Main Stream"><span class="status-dot"></span><span class="status-code">M</span></button>
             <button id="fallbackBtn" class="status-chip led-state state-off source-chip source-mini-chip-v80" type="button" title="Backupstream — Klick schaltet auf Backupstream"><span class="status-dot"></span><span class="status-code">B</span></button>
-            <button id="statusDiscord" class="status-chip led-state state-empty" type="button" title="Discord — verbunden: türkis, sendet: pink, Fehler: rot"><span class="status-dot"></span><span class="status-code">DSC</span></button>
+            <button id="statusDiscord" hidden style="display:none" class="status-chip led-state state-empty" type="button" title="Discord — verbunden: türkis, sendet: pink, Fehler: rot"><span class="status-dot"></span><span class="status-code">DSC</span></button>
             <button id="statusAdmin" class="status-chip led-state state-empty" type="button" title="Admin — Admin-Zugang aktiv"><span class="status-dot"></span><span class="status-code">ADM</span></button>
-            <button id="statusGovee" class="status-chip led-state state-empty" type="button" title="GOVEE / FX — Lichtsteuerung Status"><span class="status-dot"></span><span class="status-code">GOV</span></button>
+            <button id="statusGovee" aria-haspopup="dialog" aria-controls="web-govee" data-govee-requires-admin="true" class="status-chip led-state state-empty" type="button" title="GOVEE / FX — Lichtsteuerung Status"><span class="status-dot"></span><span class="status-code">GOV</span></button>
 </div>
         </div>
       </header>
@@ -152,7 +193,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 
       
 <div id="pcHeaderBrandSplit" class="pc-header-brand-split pc-header-brand-single" aria-label="666SOUNDsDESIGn Cyberstream Cockpit">
-  <img id="pcHeaderNewLogo" class="pc-header-new-logo" src="/assets/veluna/header/veluna-player-header.webp?v=veluna-v1212" alt="666SOUNDsDESIGn Cyberstream Cockpit" loading="eager" decoding="async">
+  <img id="pcHeaderNewLogo" class="pc-header-new-logo" src="/assets/main/header/666soundsdesign-lyvra-main-header.webp?v=2026-09-05-main-header-v1" alt="666SOUNDsDESIGn Cyberstream Cockpit" loading="eager" decoding="async">
 </div>
   <div class="cockpit-copyright-inline desktop-only">© 666SOUNDsDESIGn WebRadio &nbsp;·&nbsp; <b>CYBERSTREAM COCKPIT EDITION</b> &nbsp;·&nbsp; Fraggelpower666 · 2026</div>
   <div id="phase10BrandLine" class="phase10-brand-line" hidden></div>
@@ -177,7 +218,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 </div>
         
         <div class="hero-brand" aria-label="666SOUNDsDESIGn BroadCaster v6.66">
-          <img class="hero-brand-image" src="/assets/veluna/header/veluna-player-header.webp?v=veluna-v1212" alt="666SOUNDsDESIGn BroadCaster v6.66" />
+          <img class="hero-brand-image" src="/assets/main/header/666soundsdesign-lyvra-main-header.webp?v=2026-09-05-main-header-v1" alt="666SOUNDsDESIGn BroadCaster v6.66" />
         </div>
         <div class="hero-title">Cyber Stream Cockpit</div>
         <div class="hero-subtitle">Kompakter Hauptplayer für iPhone und Desktop</div>
@@ -325,7 +366,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 
   <audio id="radio" preload="none" playsinline crossorigin="anonymous"></audio>
 
-<script type="module" src="/js/player-core.js?v=2026-08-06-runtime-owner-v1"></script>
+<script type="module" src="/js/player-core.js?v=2026-09-05-header-panels-led-idle-v1-signal-r1"></script>
 
 
 <!-- PC_SIDE_ADDON_FX_PANEL_v140 -->
@@ -514,9 +555,17 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
       document.documentElement.getAttribute('data-audio-orchestra') === 'active'
     ){
       try{
+        mffAudioDirtyReason='';
+        document.documentElement.removeAttribute('data-mff-audio-dirty');
         document.documentElement.setAttribute('data-mff-audio-selfheal-muted', reason || 'orchestra-active');
-        document.documentElement.setAttribute('data-mff-audio-selfheal-handoff', 'audio-healing-orchestra');
-        document.documentElement.setAttribute('data-audio-sensor-event', 'mff:' + (reason || 'interrupted'));
+        document.documentElement.setAttribute('data-mff-audio-selfheal-handoff', 'all-player-audio-recovery-v1');
+        var owner=window.S666AllPlayerAudioRecovery;
+        var handoffReason='mff:'+(reason||'interrupted');
+        if(owner && owner.owner==='all-player-audio-recovery-v1' && typeof owner.legacyHandoff==='function'){
+          owner.legacyHandoff(handoffReason);
+        }else{
+          document.documentElement.setAttribute('data-audio-sensor-event',handoffReason);
+        }
       }catch(e){}
       return;
     }
@@ -934,9 +983,9 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
     app.id='mffApp';
     app.setAttribute('data-version',VERSION);
     app.innerHTML='<div class="smfp-version-badge">v2026.07.12-veluna16</div><div class="mff-history-backdrop" id="mffHistoryBackdrop" data-mff-history-close></div><section class="mff-history-overlay" id="mffHistoryOverlay" aria-hidden="true"><div class="mff-history-head"><strong>PLAYED HISTORY</strong><button type="button" class="mff-history-close" data-mff-history-close>×</button></div><div class="mff-history-list" id="mffHistoryList"><div class="mff-history-empty">Loading history ...</div></div></section><div class="mff-side mff-left"></div><div class="mff-side mff-right"></div><main class="mff-shell">'+
-      '<section class="mff-cyber-header" aria-label="Cyberstream Cockpit" style="display:flex;align-items:center;gap:8px"><img src="/assets/veluna/header/veluna-player-header.webp?v=veluna-v1212" alt="CyberStream AI Cockpit Edition"></section>'+
+      '<section class="mff-cyber-header" aria-label="Cyberstream Cockpit" style="display:flex;align-items:center;gap:8px"><img src="/assets/main/header/666soundsdesign-lyvra-main-header.webp?v=2026-09-05-main-header-v1" alt="CyberStream AI Cockpit Edition"></section>'+
       '<section class="mff-now"><div class="mff-symbol"><span></span></div><div class="mff-title"><small>NOW PLAYING</small><h1><span>666SOUNDsDESIGn WebRadio</span></h1><h2>Press PLAY for playback and live metadata</h2></div><button class="mff-history" type="button">↺ History</button></section>'+
-      '<section class="mff-panel-led-panel" id="mffPanelLedPanel"><button type="button" class="mff-panel-led" data-led="worker" data-state="off" data-label="Worker" data-info="Worker/UI Runtime aktiv"><i></i><b>W</b></button><button type="button" class="mff-panel-led" data-led="source" data-state="off" data-label="Source" data-info="Streamquelle erkannt"><i></i><b>S</b></button><button type="button" class="mff-panel-led" data-led="meta" data-state="off" data-label="Meta" data-info="Metadaten empfangen"><i></i><b>M</b></button><button type="button" class="mff-panel-led" data-led="main" data-state="off" data-label="Hauptstream" data-info="Hauptstream aktiv"><i></i><b>H</b></button><button type="button" class="mff-panel-led" data-led="backup" data-state="off" data-label="Backupstream" data-info="Backupstream aktiv"><i></i><b>B</b></button></section><div data-discord-addon-slot class="mff-discord-slot" aria-label="Discord Webhook Control"></div><div class="mff-led-tip" id="mffLedTip" aria-hidden="true"></div><section class="mff-cards">'+card('LSTN','0 / 250','♚')+card('BITRATE','Unknown','≋')+card('DJ / STATUS','LYVRA DJ','◖')+'</section>'+
+      '<section class="mff-panel-led-panel" id="mffPanelLedPanel"><button type="button" class="mff-panel-led" data-led="worker" data-state="off" data-label="Worker" data-info="Worker/UI Runtime aktiv"><i></i><b>W</b></button><button type="button" class="mff-panel-led" data-led="source" data-state="off" data-label="Source" data-info="Streamquelle erkannt"><i></i><b>S</b></button><button type="button" class="mff-panel-led" data-led="meta" data-state="off" data-label="Meta" data-info="Metadaten empfangen"><i></i><b>M</b></button><button type="button" class="mff-panel-led" data-led="main" data-state="off" data-label="Main Stream" data-info="Main Stream active"><i></i><b>M</b></button><button type="button" class="mff-panel-led" data-led="backup" data-state="off" data-label="Backupstream" data-info="Backupstream aktiv"><i></i><b>B</b></button></section><div data-discord-addon-slot class="mff-discord-slot" aria-label="Discord Webhook Control"></div><div class="mff-led-tip" id="mffLedTip" aria-hidden="true"></div><section class="mff-cards">'+card('LSTN','0 / 250','♚')+card('BITRATE','Unknown','≋')+card('DJ / STATUS','LYVRA DJ','◖')+'</section>'+
       '<section class="mff-eq"><header><span>EQ</span><b>20 BANDS <em class="mff-analyser-mode" id="mffAnalyserMode">· INIT</em></b></header><div id="mffEqBars" class="mff-eq-bars"></div><footer>20 BANDS</footer></section>'+
       '<section class="mff-controls"><button type="button" data-mff="play" class="mff-play">▶</button><button type="button" data-mff="pause">Ⅱ</button><button type="button" data-mff="stop" class="mff-stop">■</button><button type="button" data-mff="reset">↺</button><button type="button" data-mff="down">−</button><button type="button" data-mff="boost" id="mffBoost">BST 0</button><button type="button" data-mff="up">+</button></section>'+
       '<section class="mff-boost-row-panel" id="mffBoostRowPanel"><div class="mff-boost-led-row" id="mffBoostLedRow"><span class="mff-boost-led-label">BOOST</span><span class="mff-boost-led-wrap"><i class="mff-boost-led" data-led="1"></i><i class="mff-boost-led" data-led="2"></i><i class="mff-boost-led" data-led="3"></i><i class="mff-boost-led" data-led="4"></i><i class="mff-boost-led" data-led="5"></i></span><span class="mff-boost-gain" id="mffBoostGain">1.00×</span></div></section><section class="mff-bottom"><div id="mffBottomBars" class="mff-bottom-bars"></div></section></main>';
@@ -984,32 +1033,31 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
     window.__mffAudioSelfHealV105Installed=true;
     var a=getAudio();
     if(a){
-      a.addEventListener('pause',function(){if(!mffUserStopped){markMffAudioDirty('unexpected-pause');setTimeout(function(){recoverMffInterruptedAudio('unexpected-pause')},260)}},{passive:true});
-      a.addEventListener('stalled',function(){markMffAudioDirty('stalled');setTimeout(function(){recoverMffInterruptedAudio('stalled')},360)},{passive:true});
-      a.addEventListener('suspend',function(){markMffAudioDirty('suspend');setTimeout(function(){recoverMffInterruptedAudio('suspend')},360)},{passive:true});
-      a.addEventListener('error',function(){markMffAudioDirty('audio-error');setTimeout(function(){recoverMffInterruptedAudio('audio-error')},500)},{passive:true});
+      a.addEventListener('pause',function(){if(!mffUserStopped){setTimeout(function(){recoverMffInterruptedAudio('unexpected-pause')},260)}},{passive:true});
+      a.addEventListener('stalled',function(){setTimeout(function(){recoverMffInterruptedAudio('stalled')},360)},{passive:true});
+      a.addEventListener('suspend',function(){setTimeout(function(){recoverMffInterruptedAudio('suspend')},360)},{passive:true});
+      a.addEventListener('error',function(){setTimeout(function(){recoverMffInterruptedAudio('audio-error')},500)},{passive:true});
     }
-    window.addEventListener('focus',function(){setTimeout(function(){recoverMffInterruptedAudio('focus')},220)},{passive:true});
-    window.addEventListener('pageshow',function(){setTimeout(function(){recoverMffInterruptedAudio('pageshow')},220)},{passive:true});
-    document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){recoverMffInterruptedAudio('visibility')},220)});
+    // iPhone app-return is owned by all-player-audio-recovery-v1. MFF does not issue a second foreground handoff.
+    document.documentElement.setAttribute('data-mff-app-return-owner','all-player-audio-recovery-v1');
   }
 
   function killOldDom(){
     if(!isMobile())return;
     ensureCanonicalRuntimeOwnerHost();
     qa('body > *').forEach(function(n){
-      if(n.id==='mffApp'||n.id==='mffAudio'||n.id==='s666CanonicalRuntimeOwners'||n.id==='s666DiscordGateOverlay'||n.id==='s666DiscordDeniedOverlay'||n.id==='s666SoundControlOverlay'||n.id==='s666MsgOverlay'||n.id==='fp-admin-overlay')return;
+      if(n.id==='mffApp'||n.id==='mffAudio'||n.id==='s666CentralBoot'||n.id==='s666CanonicalRuntimeOwners'||n.id==='s666DiscordGateOverlay'||n.id==='s666DiscordDeniedOverlay'||n.id==='s666SoundControlOverlay'||n.id==='s666MsgOverlay'||n.id==='fp-admin-overlay')return;
       if(n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.tagName==='LINK')return;
       n.setAttribute('data-smfp-hidden','1');
       try{n.remove()}catch(e){}
     });
     qa('header,main:not(.mff-shell),.hero,.hero-image,.site-header,.main-header,.mobile-shell,.player-shell,.hud-panel,.panel:not(.mff-now):not(.mff-card):not(.mff-eq):not(.mff-controls):not(.mff-bottom),#mfmApp,#mobileHudDomMeterRepair,#mobileControlsLayerReset,#mobileInlineTopControlsForce,#mobileTopControlsInBoostPanel,#mobileTransportRepair,.mobile-hud-dom-meter-repair,.mobile-transport-repair,.mobile-top-controls-in-boost,.mobile-dom-side-meter,.mobile-dom-bottom-guard,.mobile-dom-bottom-track,.mobile-dom-bottom-left,.mobile-dom-bottom-right,.bottom-meter,.bottom-levelmeter,.gesture-guard,.mobile-bottom-meter,[class*="bottom"][class*="meter"],[class*="bottom"][class*="guard"],[class*="gesture"][class*="guard"]').forEach(function(n){
-      if(n.closest&&n.closest('#mffApp,#s666CanonicalRuntimeOwners,#s666SoundControlOverlay,#s666MsgOverlay,#fp-admin-overlay'))return;
+      if(n.closest&&n.closest('#mffApp,#s666CentralBoot,#s666CanonicalRuntimeOwners,#s666SoundControlOverlay,#s666MsgOverlay,#fp-admin-overlay'))return;
       n.setAttribute('data-smfp-hidden','1');
       try{n.remove()}catch(e){}
     });
     qa('body *').forEach(function(n){
-      if(n.closest&&n.closest('#mffApp,#s666CanonicalRuntimeOwners,#s666SoundControlOverlay,#s666MsgOverlay,#fp-admin-overlay'))return;
+      if(n.closest&&n.closest('#mffApp,#s666CentralBoot,#s666CanonicalRuntimeOwners,#s666SoundControlOverlay,#s666MsgOverlay,#fp-admin-overlay'))return;
       if(n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.tagName==='LINK')return;
       var r=n.getBoundingClientRect?n.getBoundingClientRect():null;
       if(!r)return;
@@ -1433,14 +1481,14 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
     var active=inferActiveStream(meta);
     if(playing && sourceOk){
       if(manualStreamTarget==='backup' || active==='backup'){
-        setPanelLed('main','off','Hauptstream nicht aktiv');
+        setPanelLed('main','off','Main Stream inactive');
         setPanelLed('backup','ok','Backupstream aktiv');
       }else{
-        setPanelLed('main','ok','Hauptstream aktiv');
+        setPanelLed('main','ok','Main Stream active');
         setPanelLed('backup','off','Backupstream nicht aktiv');
       }
     }else{
-      setPanelLed('main','off','Hauptstream nicht aktiv');
+      setPanelLed('main','off','Main Stream inactive');
       setPanelLed('backup','off','Backupstream nicht aktiv');
     }
   }
@@ -1454,7 +1502,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
     setPanelLed('worker','ok','Mobile UI Runtime läuft');
     setPanelLed('source','warn','Streamquelle nicht aktiv');
     setPanelLed('meta','off','noch keine Metadaten');
-    setPanelLed('main','off','Hauptstream nicht aktiv');
+    setPanelLed('main','off','Main Stream inactive');
     setPanelLed('backup','off','Backupstream nicht aktiv');
   }
 
@@ -1695,7 +1743,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
       var sourceIndex=source.length?Math.round((i/Math.max(1,count-1))*(source.length-1)):0;
       targets.push(mffClamp(Number(source[sourceIndex])||0,.012,.96));
     }
-    return {targets:targets,level:mffClamp(Number(bus&&bus.level)||0,.012,.96),pulse:mffClamp(Number(bus&&bus.pulse)||0,0,1),mode:'meterbus-real'};
+    return {targets:targets,level:mffClamp(Number(bus&&bus.level)||0,.012,.96),pulse:mffClamp(Number(bus&&bus.pulse)||0,0,1),mode:(bus&&bus.source==='synthetic'?'meterbus-synthetic':'meterbus-real')};
   }
 
   function mffCleanEqTargetsSynthetic(count){
@@ -1709,7 +1757,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 
     mffCleanEqEnsure(bars);
     var bus=window.__MeterBus||null;
-    var busFresh=!!(bus&&bus.ts&&(Date.now()-Number(bus.ts)<1000)&&bus.source==='real'&&Array.isArray(bus.eq));
+    var busFresh=!!(bus&&bus.ts&&(Date.now()-Number(bus.ts)<1000)&&(bus.source==='real'||bus.source==='synthetic')&&Array.isArray(bus.eq));
     var data=busFresh?null:mffCleanEqReadAnalyser();
     var pack=busFresh
       ? mffCleanEqTargetsFromMeterBus(bus,bars.length)
@@ -1743,13 +1791,13 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 
     var app=q('#mffApp');
     if(app){
-      app.setAttribute('data-mff-eq-engine',pack.mode==='meterbus-real'?'canonical-meterbus-v15':'idle-no-fake-motion');
+      app.setAttribute('data-mff-eq-engine',pack.mode==='meterbus-real'?'canonical-meterbus-v15':(pack.mode==='meterbus-synthetic'?'visual-fallback-v1':'idle-no-fake-motion'));
       app.setAttribute('data-mff-meter-mode',pack.mode);
     }
 
     // Meter folgt Peak, aber mit Headroom und ohne Boost-Sättigung.
     var bottomLevel=mffMeterHeadroom(pack.level);
-    updateBottomCenterOutSegments(bottomLevel,pack.pulse||0);
+    // Bottom meter segments are written only by equalizer.js (canonical visual writer).
     document.documentElement.style.setProperty('--mff-level',bottomLevel.toFixed(3));
     return bottomLevel;
   }
@@ -1833,7 +1881,7 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 
   <script>
     window.S666_DISCORD_PLAYER_CONFIG = {
-      transport: 'direct',
+      transport:'worker',
       radioName: '666SOUNDsDESIGn WebRadio',
       domain: 'webradio.666soundsdesign-broadcaster.com',
       playerUrl: 'https://webradio.666soundsdesign-broadcaster.com',
@@ -1949,9 +1997,9 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
   window.addEventListener('load',apply,{once:true});
 })();
 </script>
-  <script src="/js/admin-auth-client.js?v=2026-07-24-autoskip-auth-v1222" defer></script>
+  <script src="/js/admin-auth-client.js?v=20261116-gov-gate" defer></script>
   <script src="/js/player-alert-client.js?v=2026-07-19-overlay-inert-v121" defer></script>
-  <script src="/js/addons/discord-player-addon-v3.js?v=2026-08-06-direct-local-v1" defer></script>
+  <script src="/js/addons/discord-player-addon-v3.js?v=2026-08-07-worker-restore-v1" defer></script>
 
 
 <!-- V105 SAFE CLEANUP LAYER AUDIT — mobile layout guard + single visualizer enforcement -->
@@ -2167,11 +2215,40 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
 <link rel="stylesheet" href="/css/sound-control-overlay-v1.css?v=2026-06-15-fix1">
 <link rel="stylesheet" href="/css/primary-player-actions.css?v=2026-07-12-veluna16">
 <script src="/js/sound-control-overlay-v1.js?v=2026-06-19-repair4" defer></script>
-<script src="/js/phase10-stability-iphone-panel-hud.js?v=2026-07-12-veluna16" defer></script>
-<script type="module" src="/js/system-extra/govee/govee-sync-config.js?v=2026-06-15-fix1"></script>
-<script type="module" src="/js/system-extra/govee/govee-bridge-client.js?v=2026-06-15-fix1"></script>
-<script type="module" src="/js/system-extra/govee/govee-scene-sync.js?v=2026-06-15-fix1"></script>
-<script type="module" src="/js/system-extra/govee/govee-fx-control-hooks.js?v=2026-06-15-fix1"></script>
+<script src="/js/phase10-stability-iphone-panel-hud.js?v=2026-09-20-mobile-recovery-v2" defer></script>
+  <dialog id="web-govee" class="govee-panel" aria-labelledby="web-govee-title">
+    <h2 id="web-govee-title">Govee Lichtsteuerung</h2>
+    <fieldset>
+      <legend>Govee Cloud API</legend>
+      <label>Gerätebereich <select data-area><option value="bars">LightBars</option><option value="tv">TV</option></select></label>
+      <label><input type="checkbox"> Audio-Reaktivität</label>
+      <label data-govee-ios hidden><input type="checkbox"> Simulierte iOS-Pegel für Govee verwenden</label>
+      <label>Modus <select data-mode><option value="auto">Automatisch</option><option value="cyber">Cyber</option><option value="club">Club</option><option value="ambient">Ambient</option></select></label>
+      <label>Testfarbe <input type="color" value="#00b4ff"></label>
+      <label>Testfarb-Intensität <input type="range" min="1" max="100" value="65"></label>
+      <div>
+        <button type="button" data-action="devices">Geräte prüfen</button>
+        <button type="button" data-action="color">Farbe testen</button>
+        <button type="button" data-action="on">Licht an</button>
+        <button type="button" data-action="off">Licht aus</button>
+      </div>
+    </fieldset>
+    <details data-asus-aura>
+      <summary>ASUS Aura · Windows</summary>
+      <p>Windows-Starter aus <code>tools/asus-aura-web</code> öffnen und den dort angezeigten Kopplungscode eingeben.</p>
+      <label>Kopplungscode <input type="password" data-aura-code autocomplete="off" maxlength="48"></label>
+      <button type="button" data-aura-acquire>Aura übernehmen</button>
+      <label>Gerät <select data-aura-device></select></label>
+      <label>Farbe <input type="color" data-aura-color value="#00b4ff"></label>
+      <button type="button" data-aura-apply>Farbe anwenden</button>
+      <label><input type="checkbox" data-aura-bass> Bassreaktion · gemessener Pegel</label>
+      <button type="button" data-aura-release>Aura freigeben</button>
+      <p data-aura-status role="status">Lokalen ASUS-Aura-Dienst starten.</p>
+    </details>
+    <p role="status" aria-live="polite"></p>
+    <button type="button" data-close>Schließen</button>
+  </dialog>
+<script type="module" src="/js/system-extra/govee/govee-panel.js?v=signal-r1"></script>
 
   <!-- FRAGGLE DNA RAIL v1 — LEDs + Fixes + Umbenennung -->
   
@@ -2180,12 +2257,13 @@ HINWEIS: Nur bestehende Worker-Endpunkte verwenden. Keine neuen Metadaten-/Strea
   
   <!-- Skip-Button: Vote-Skip + Admin-Skip fuer alle Hoerer -->
     <script src="/js/skip-control.js?v=2026-07-24-autoskip-authority-v2" defer></script>
-    <script src="/js/player-stage-v2.js?v=2026-07-24-balanced-headroom-v14" defer></script>
+    <script src="/js/player-stage-v2.js?v=2026-09-05-main-header-brand-v1" defer></script>
   <!-- iOS MediaSession: Lock-Screen-Controls + Auto-Resume nach Anruf -->
-    <script src="/js/media-session-ios.js?v=2026-06-25-hardlock1" defer></script>
+    <script src="/js/media-session-ios.js?v=2026-09-20-lockscreen-session-return-v1" defer></script>
     <script src="/js/messenger-overlay.js?v=2026-06-25-hardlock1" defer></script>
   <script src="/config/veluna-assets.js?v=2026-07-23-reactive-visual-v183"></script>
   <script defer src="/js/veluna-splash.js?v=2026-07-11-veluna-v1214"></script>
   <script src="/js/pc-fixed-canvas.js?v=2026-07-11-veluna15" defer></script>
 </body>
+<script src="/js/s666-player-diagnostic-v1.js?v=2026-12-22-diag-v1"></script>
 </html>

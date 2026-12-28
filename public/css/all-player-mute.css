@@ -1,0 +1,114 @@
+/* 666SOUNDsDESIGn — shared all-player mute control */
+.s666-mute-button {
+  min-width: 72px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid rgba(0, 234, 255, .72);
+  border-radius: 10px;
+  background: rgba(8, 12, 24, .88);
+  color: #dffcff;
+  font: 700 11px/1 system-ui, sans-serif;
+  letter-spacing: .08em;
+  box-shadow: 0 0 12px rgba(0, 234, 255, .18), inset 0 0 8px rgba(0, 234, 255, .08);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 2147483000;
+}
+
+.s666-mute-button:hover,
+.s666-mute-button:focus-visible {
+  border-color: rgba(255, 43, 214, .92);
+  outline: none;
+  box-shadow: 0 0 14px rgba(255, 43, 214, .32), inset 0 0 8px rgba(255, 43, 214, .10);
+}
+
+.s666-mute-button.is-muted {
+  border-color: rgba(255, 43, 214, .96);
+  color: #ffd9fa;
+  box-shadow: 0 0 16px rgba(255, 43, 214, .34), inset 0 0 9px rgba(255, 43, 214, .12);
+}
+
+.s666-mute-button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.s666-mute-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Fallback placement only when no player-native control row exists. */
+body > .s666-mute-button {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px));
+}
+
+@media (max-width: 860px) {
+  .s666-mute-button {
+    min-width: 60px;
+    min-height: 36px;
+    padding: 6px 9px;
+    gap: 5px;
+    font-size: 10px;
+    border-radius: 9px;
+  }
+
+  .s666-mute-icon { font-size: 14px; }
+
+  body > .s666-mute-button {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(58px, calc(env(safe-area-inset-bottom) + 50px));
+  }
+}
+
+/*
+ * iPhone bottom visibility repair 2026-08-17.
+ * The canonical mobile level meter already exists as .mff-bottom/#mffBottomBars.
+ * Keep that existing meter inside the visible safe viewport instead of allowing
+ * the fixed-height mobile shell to clip it below the Home-indicator area.
+ * No audio graph, analyser, EQ, boost or meter writer is changed here.
+ */
+@media (max-width: 760px) {
+  #mffApp .mff-bottom {
+    position: fixed !important;
+    left: max(27px, calc(env(safe-area-inset-left) + 27px)) !important;
+    right: max(27px, calc(env(safe-area-inset-right) + 27px)) !important;
+    bottom: calc(env(safe-area-inset-bottom) + 12px) !important;
+    width: auto !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 6px 10px !important;
+    box-sizing: border-box !important;
+    z-index: 42 !important;
+  }
+
+  #mffApp .mff-bottom-bars {
+    height: 28px !important;
+  }
+
+  #mffApp .mff-bottom-bars i {
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+  }
+}
+
+
+/* S666_MAIN_IPHONE_MUTE_FIT_V6_20261023 — Main iPhone control-row fit only. */
+@media (max-width:760px){
+  body[data-veluna-page="main"] #mffApp .mff-controls .s666-mute-button{
+    width:100%!important; min-width:0!important; max-width:none!important;
+    height:44px!important; min-height:44px!important; max-height:44px!important;
+    padding:0 2px!important; gap:2px!important;
+    font-size:9px!important; letter-spacing:.02em!important;
+    overflow:hidden!important;
+  }
+  body[data-veluna-page="main"] #mffApp .mff-controls .s666-mute-icon{display:none!important}
+}

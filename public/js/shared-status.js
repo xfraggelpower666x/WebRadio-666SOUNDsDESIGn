@@ -1,9 +1,16 @@
 /*
 ==========================================
 DATEI: external-player/js/shared-status.js
-GEÄNDERT: 2026-04-30
-ZWECK: Zentrale Zustandsumschaltung für STR/META/SRC/H/B-Chips.
-ÄNDERUNG: v59 PC LED STATE LOGIC FIX REPAIRED.
+GEÄNDERT: 2026-09-13
+ZWECK: Zentrale Zustandsumschaltung für Systempanel-LEDs.
+ÄNDERUNG: STOP-IDLE-LOCK — wenn data-player-state="stopped" aktiv ist,
+          werden alle oberen Cockpit-Status-LEDs neutralisiert. Separate
+          Runtime-Owner (z. B. Worker/Watchdog/Govee/Discord/Admin) dürfen
+          weiterarbeiten, können aber im STOP-Zustand keine aktive/blinkende
+          LED mehr in die Header-Leiste schreiben.
+ÄNDERUNG: SOURCE-LABEL-CANONICALIZATION — Main/Backup-Chips verwenden M / B.
+          Legacy-Owner wurden an der Quelle vereinheitlicht; deshalb ist kein
+          dauerhafter MutationObserver mehr nötig.
 FARBLOGIK:
 - ok / main / api / external / active / playing / ready / online = türkis
 - warn / error / stopped / paused / offline / bad = pink
@@ -63,9 +70,50 @@ const ALL_STATE_CLASSES = [
   'is-active'
 ];
 
+const STOP_LOCKED_HEADER_LED_IDS = new Set([
+  'statusStream',
+  'statusBuffer',
+  'statusSource',
+  'statusMeta',
+  'statusWorker',
+  'statusAudio',
+  'statusWatchdog',
+  'statusReconnect',
+  'statusMeter',
+  'mainBtn',
+  'fallbackBtn',
+  'statusDiscord',
+  'statusAdmin',
+  'statusGovee'
+]);
+
+const CANONICAL_SOURCE_LABELS = Object.freeze({
+  mainBtn: { code: 'M', title: 'Main Stream' },
+  fallbackBtn: { code: 'B', title: 'Backup Stream' }
+});
+
+function enforceCanonicalSourceLabel(el) {
+  if (!el) return;
+  const canonical = CANONICAL_SOURCE_LABELS[el.id];
+  if (!canonical) return;
+  const code = el.querySelector?.('.status-code') || el;
+  if (code && code.textContent !== canonical.code) code.textContent = canonical.code;
+  if (el.title !== canonical.title) el.title = canonical.title;
+  if (el.getAttribute('aria-label') !== canonical.title) el.setAttribute('aria-label', canonical.title);
+}
+
+function isTransportStoppedForHeaderLed(el) {
+  if (!el || !STOP_LOCKED_HEADER_LED_IDS.has(el.id)) return false;
+  const rootState = String(document.documentElement?.getAttribute('data-player-state') || '').toLowerCase();
+  const bodyState = String(document.body?.getAttribute('data-player-state') || '').toLowerCase();
+  return rootState === 'stopped' || bodyState === 'stopped';
+}
+
 export function applyStatusChip(el, state = 'empty', tooltip = '') {
   if (!el) return;
-  const normalized = String(state || 'empty').toLowerCase();
+  enforceCanonicalSourceLabel(el);
+  const requested = String(state || 'empty').toLowerCase();
+  const normalized = isTransportStoppedForHeaderLed(el) ? 'empty' : requested;
   const nextClass = STATE_CLASS_MAP.get(normalized) || 'state-empty';
 
   ALL_STATE_CLASSES.forEach((className) => el.classList.remove(className));
@@ -77,5 +125,5 @@ export function applyStatusChip(el, state = 'empty', tooltip = '') {
 
   el.setAttribute('data-led-state', nextClass.replace(/^state-/, ''));
 
-  if (tooltip) el.title = tooltip;
+  if (tooltip && !CANONICAL_SOURCE_LABELS[el.id]) el.title = tooltip;
 }

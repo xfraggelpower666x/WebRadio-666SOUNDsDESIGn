@@ -1,0 +1,147 @@
+{
+  "version": "1.1.1",
+  "repository": "xfraggelpower666x/WebRadio-666SOUNDsDESIGn",
+  "projects": [
+    {
+      "id": "WEBRADIO",
+      "aliases": [
+        "webradio",
+        "radio",
+        "player",
+        "html player",
+        "embed",
+        "twitch",
+        "veluna",
+        "dashboard"
+      ],
+      "roots": [
+        "public/"
+      ],
+      "scope": "HTML_WEBRADIO_RUNTIME_AND_BROWSER_PLAYERS",
+      "verified": true
+    },
+    {
+      "id": "INTRO",
+      "aliases": [
+        "intro",
+        "intros",
+        "cyber intro",
+        "cyberintro",
+        "bootscreen"
+      ],
+      "roots": [
+        "CYBER_INTRO_HUD_TEMPLATE_v1_10_AUDIT_REPAIR_FREEZE/",
+        "CYBER_INTRO_HUD_TEMPLATE_v1_5/"
+      ],
+      "scope": "INTRO_AND_BOOT_VISUAL_PROJECTS",
+      "verified": true,
+      "subprojects": [
+        {
+          "id": "INTRO_V1_10",
+          "name": "CYBER INTRO v1.10",
+          "root": "CYBER_INTRO_HUD_TEMPLATE_v1_10_AUDIT_REPAIR_FREEZE/",
+          "source_status": "FROZEN_AUDIT_PASS",
+          "verified": true
+        },
+        {
+          "id": "INTRO_V1_5",
+          "name": "CYBER INTRO v1.5",
+          "root": "CYBER_INTRO_HUD_TEMPLATE_v1_5/",
+          "source_status": "REUSABLE_TEMPLATE",
+          "verified": true
+        }
+      ],
+      "selection_rule": "INTRO_ONLY_WITHOUT_VERSION_SELECT_VARIANT; DO_NOT_AUTO_MERGE"
+    },
+    {
+      "id": "WINDOWS_APP",
+      "aliases": [
+        "windows app",
+        "soundwave",
+        "soundwave pc",
+        "pc app"
+      ],
+      "roots": [
+        "windows-app/SoundwaveStudio-666-PC/"
+      ],
+      "scope": "PORTABLE_WINDOWS_WEBRADIO_APP",
+      "verified": true
+    },
+    {
+      "id": "LIGHT_ORCHESTRA",
+      "aliases": [
+        "symphony",
+        "symphony light",
+        "symphony light pro",
+        "govee",
+        "light orchestra",
+        "666 light orchestra symphony",
+        "light orchestra symphony",
+        "666 symphony"
+      ],
+      "roots": [],
+      "scope": "SEPARATE_LIGHT_ORCHESTRA_CHILD_ROUTE",
+      "verified_directory": false,
+      "activation_rule": "DIRECT_EXPLICIT_SYMPHONY_SELECTS_LIGHT_ORCHESTRA; DO_NOT_INVENT_DIRECTORY",
+      "name": "666 LIGHT ORCHESTRA SYMPHONY",
+      "product_identity": "SYMPHONY_LIGHT_PRO",
+      "identity_verified_by": [
+        "USER_DIRECT_CLARIFICATION_2026-10-17",
+        "docs/666STREAM_NATIVE_TRIGGERS_AND_HANDOFF_v1.md"
+      ],
+      "project_selection_status": "KNOWN_NATIVE_PROJECT_CAN_SELECT",
+      "directory_readback_status": "UNVERIFIED_SEPARATE_CHILD_PATH"
+    },
+    {
+      "id": "GOVEE_CONTROL",
+      "name": "666 GOVEE CONTROLLER",
+      "aliases": [
+        "666 govee controller",
+        "666 govee control",
+        "govee controller",
+        "govee control"
+      ],
+      "roots": [
+        "projects/666-GOVEE-CONTROL/"
+      ],
+      "scope": "INDEPENDENT_GOVEE_DEVICE_CONTROL_AND_WORKER_DEVELOPMENT",
+      "verified_checkpoint": true,
+      "implementation_status": "PARTIAL_NO_LIVE_PROMOTION",
+      "continuity_checkpoint": "projects/666-GOVEE-CONTROL/checkpoints/2026-10-17-initial/PROJECT_CHECKPOINT.md",
+      "separate_from": "LIGHT_ORCHESTRA",
+      "activation_rule": "EXPLICIT_CHAT_LOCAL_INTENT_AND_CURRENT_READBACK"
+    },
+    {
+      "id": "AUDIO_LIGHT_WAVE",
+      "name": "666AUDIO LIGHT WAVE",
+      "aliases": [
+        "666audio light wave",
+        "666 audio light wave",
+        "audio light wave",
+        "light wave tech"
+      ],
+      "roots": [
+        "windows-app/666AUDIO-LIGHT-WAVE/"
+      ],
+      "scope": "INDEPENDENT_WINDOWS_AUDIO_VISUALIZATION_STUDIO",
+      "current_source": "windows-app/666AUDIO-LIGHT-WAVE/source-v0.1.2-R6/",
+      "current_doc": "windows-app/666AUDIO-LIGHT-WAVE/README.md",
+      "verified": true,
+      "windows_host_acceptance": "READBACK_PENDING",
+      "activation_rule": "EXPLICIT_CHAT_LOCAL_INTENT_AND_CURRENT_READBACK"
+    }
+  ],
+  "systemstart": {
+    "direct_description_resolution": true,
+    "ambiguous_request": "ASK_PROJECT_SELECTION",
+    "no_description_and_no_valid_handoff": "ASK_PROJECT_SELECTION",
+    "valid_project_handoff": "CONTINUE_HANDOFF_PROJECT_IF_NOT_SUPERSEDED"
+  },
+  "routing_disambiguation": {
+    "govee_controller_vs_light_orchestra": "Explicit 'GOVEE CONTROLLER' routes GOVEE_CONTROL, not LIGHT_ORCHESTRA. Bare 'govee' remains context-dependent/ambiguous.",
+    "intro_variants": "Explicit v1.10 or v1.5 selects the corresponding subproject. Bare INTRO requires variant choice when variant matters.",
+    "preserve_legacy_intro_id": true,
+    "no_auto_foreign_activation": true,
+    "symphony_identity": "SYMPHONY|SYMPHONY_LIGHT_PRO|LIGHT_ORCHESTRA means LIGHT_ORCHESTRA; identity is known even when separate child directory path remains unresolved"
+  }
+}

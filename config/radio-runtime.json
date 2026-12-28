@@ -1,38 +1,38 @@
 {
-  "schema": "radio-runtime-config-v2",
-  "primaryStream": "https://my.idjstream.com/666soundsdesign/stream",
-  "backupStream": "https://my.idjstream.com:8686/stream",
-  "emergencyStream": "https://my.idjstream.com/8686/stream",
-  "primaryStreams": [
-    "https://my.idjstream.com/666soundsdesign/stream",
-    "https://my.idjstream.com/666soundsdesign",
-    "http://my.idjstream.com/666soundsdesign/stream",
-    "http://my.idjstream.com/666soundsdesign"
-  ],
-  "backupStreams": [
-    "https://my.idjstream.com:8686/stream",
-    "https://my.idjstream.com:8686",
-    "http://my.idjstream.com:8686/stream",
-    "http://my.idjstream.com:8686"
-  ],
-  "emergencyStreams": [
-    "https://my.idjstream.com/8686/stream",
-    "http://my.idjstream.com/8686/stream"
-  ],
-  "metadataUpstreams": [
-    "https://my.idjstream.com/cp/get_info.php?p=8686",
-    "http://my.idjstream.com/cp/get_info.php?p=8686",
-    "https://idjstream.app/cp/get_info.php?p=8686"
-  ],
-  "metadataUrl": "/api/nowplaying",
-  "darkDancerUrl": "/The-Dark-Dancer",
-  "adminAuthVerifyUrl": "https://666-system-auth.666soundsdesign-broadcaster.com/verify",
-  "adminAuthLoginUrl": "https://666-system-pw.666soundsdesign-broadcaster.com/login",
-  "broadcastStatusUrl": "/api/player-alert/status",
-  "discordStatusUrl": "/api/discord/status",
-  "cacheBurst": "hardlock-repair-v1-2-0-20260625",
-  "version": 3,
-  "updatedAt": "2026-06-25T00:00:00.000Z",
-  "updatedBy": "hardlock-repair-v1.2.0",
-  "notes": "Canonical non-secret runtime config. Protected browser actions use /api/admin/login and the shared Bearer client. Secrets and shared AUTH_SECRET values remain Worker environment configuration."
+ "schema": "radio-runtime-config-v2",
+ "primaryStream": "https://my.idjstream.com:8686/stream",
+ "backupStream": "https://my.idjstream.com/666soundsdesign/stream",
+ "emergencyStream": "https://my.idjstream.com:8686/stream",
+ "primaryStreams": [
+  "https://my.idjstream.com:8686/stream",
+  "http://my.idjstream.com:8686/stream",
+  "https://my.idjstream.com/666soundsdesign/stream",
+  "http://my.idjstream.com/666soundsdesign/stream"
+ ],
+ "backupStreams": [
+  "https://my.idjstream.com/666soundsdesign/stream",
+  "https://my.idjstream.com/666soundsdesign",
+  "http://my.idjstream.com/666soundsdesign/stream"
+ ],
+ "emergencyStreams": [
+  "https://my.idjstream.com:8686/stream",
+  "http://my.idjstream.com:8686/stream",
+  "https://my.idjstream.com/8686/stream"
+ ],
+ "metadataUpstreams": [
+  "https://my.idjstream.com/cp/get_info.php?p=8686",
+  "http://my.idjstream.com/cp/get_info.php?p=8686",
+  "https://idjstream.app/cp/get_info.php?p=8686"
+ ],
+ "metadataUrl": "/api/nowplaying",
+ "darkDancerUrl": "/The-Dark-Dancer",
+ "adminAuthVerifyUrl": "https://666-system-auth.666soundsdesign-broadcaster.com/verify",
+ "adminAuthLoginUrl": "https://666-system-pw.666soundsdesign-broadcaster.com/login",
+ "broadcastStatusUrl": "/api/player-alert/status",
+ "discordStatusUrl": "/api/discord/status",
+ "cacheBurst": "stream-order-fix-2026-12-22-v1",
+ "version": 5,
+ "updatedAt": "2026-12-22T19:40:00Z",
+ "updatedBy": "stream-order-fix-2026-12-22",
+ "notes": "Primary is the only verified audio upstream (my.idjstream.com:8686/stream returns 200 audio/mpeg). The /666soundsdesign/stream and /8686/stream hosts return 502 and are demoted to later fallbacks."
 }

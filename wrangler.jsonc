@@ -1,15 +1,35 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "webradio-666soundsdesign-worker",
-  "main": "worker.js",
+  "main": "worker-entry.js",
   "compatibility_date": "2026-06-25",
+  "preview_urls": false,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": true,
     "html_handling": "none"
   },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DISCORD_NOWPLAYING_GATE",
+        "class_name": "DiscordNowPlayingGate"
+      }
+    ]
+  },
+  "exports": {
+    "DiscordNowPlayingGate": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
   "services": [
+    {
+      "binding": "GOVEE_CONTROL_WORKER",
+      "service": "666-govee-control",
+      "entrypoint": "GoveeRadioService"
+    },
     {
       "binding": "PW_ADMIN_WORKER",
       "service": "666-system-pw-worker"
@@ -20,8 +40,8 @@
     }
   ],
   "vars": {
-    "PLAYER_ALERT_BACKEND_URL": "https://666soundsdesign-alert-service.onrender.com",
-    "PLAYER_ALERT_STORAGE_MODE": "RENDER_BACKEND_PRIMARY_OPTIONAL_KV_CACHE_LAST_V120",
+    "PLAYER_ALERT_BACKEND_URL": "https://666webradio.666soundsdesign-broadcaster.com",
+    "PLAYER_ALERT_STORAGE_MODE": "RENDER_PRIMARY_DURABLE_OBJECT_GLOBAL_FALLBACK_KV_CACHE_LAST_V121",
     "GITHUB_CONFIG_PATH": "config/radio-runtime.json",
     "GITHUB_BACKUP_DIR": "config/backups",
     "ENABLE_PUBLIC_DEBUG": "false",

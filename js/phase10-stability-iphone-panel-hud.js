@@ -11,7 +11,7 @@ RULES:
 */
 (function(){
   "use strict";
-  var VERSION = "phase10-stability-iphone-panel-hud-20260716-single-tap";
+  var VERSION = "phase10-stability-iphone-panel-hud-20260920-mobile-recovery-v2";
   var lastAudibleAt = Date.now();
 
   // AUDIO_CORE_AUTHORITY_LOCK_V1_20260610
@@ -23,7 +23,28 @@ RULES:
     legacyRecoveryMuted: true
   };
 
+  function s666CanonicalRecoveryOwner(){
+    try{
+      var owner = window.S666AllPlayerAudioRecovery;
+      return owner && owner.owner === "all-player-audio-recovery-v1" && typeof owner.legacyHandoff === "function" ? owner : null;
+    }catch(_){ return null; }
+  }
+
+  function s666LegacyRecoveryHandoff(source, reason){
+    var owner = s666CanonicalRecoveryOwner();
+    if(!owner) return false;
+    var handoffReason = reason || source || "legacy-recovery-signal";
+    try{ owner.legacyHandoff(handoffReason); }catch(_){}
+    try{
+      document.documentElement.setAttribute("data-phase10-recovery-owner","all-player-audio-recovery-v1");
+      document.documentElement.setAttribute("data-phase10-recovery-handoff", String(handoffReason));
+      document.documentElement.setAttribute("data-phase10-recovery-source", String(source || "phase10"));
+    }catch(_){}
+    return true;
+  }
+
   function s666CentralAudioAuthorityActive(){
+    if(s666CanonicalRecoveryOwner()) return true;
     return !!(
       window.S666_AUDIO_AUTHORITY &&
       window.S666_AUDIO_AUTHORITY.recovery === "central-audio-guard-v2" &&
@@ -40,6 +61,8 @@ RULES:
       document.documentElement.setAttribute("data-phase10-audio-focus", state || "handoff-to-central-authority");
       document.documentElement.setAttribute("data-audio-authority-handoff", reason || "audio-focus-handoff");
     } catch(e) {}
+
+    if(s666LegacyRecoveryHandoff("phase10-audio-focus", reason || "audio-focus-handoff")) return true;
 
     if (typeof centralAudioGuardV2Recover === "function") {
       centralAudioGuardV2Recover(reason || "audio-focus-handoff");
@@ -87,7 +110,8 @@ RULES:
     if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor.nextSibling);
     else app.appendChild(row);
 
-    qsa('[data-mff="down"],[data-mff="boost"],[data-mff="up"],.mff-boost-row-panel', app).forEach(function(el){ el.remove(); });
+    // Mobile recovery v2: preserve native main-player boost controls and LED row.
+    // VELUNA-style state discipline must not delete existing controls.
 
     row.addEventListener("click", function(ev){
       var sound = ev.target.closest && ev.target.closest("#s666SoundControlButton");
@@ -247,14 +271,15 @@ RULES:
     if(!fill) return;
     var audio = getAudio();
     var bus = window.__MeterBus;
-    var fresh = !!(bus && bus.source === "real" && typeof bus.level === "number" && Date.now() - Number(bus.ts || 0) < 700);
-    var level = fresh && audio && !audio.paused ? Math.max(0, Math.min(1, Number(bus.level) || 0)) : 0;
+    var busMode = bus && (bus.source === "real" || bus.source === "synthetic") ? bus.source : "";
+    var fresh = !!(busMode && typeof bus.level === "number" && Date.now() - Number(bus.ts || 0) < 700);
+    var level = fresh && audio && !audio.paused && !audio.muted && !document.hidden ? Math.max(0, Math.min(1, Number(bus.level) || 0)) : 0;
     mobileBottomMeterState.smooth = mobileBottomMeterState.smooth*.72 + level*.28;
     if(level === 0 && mobileBottomMeterState.smooth < .01) mobileBottomMeterState.smooth = 0;
     fill.style.setProperty("width", "100%", "important");
     fill.style.setProperty("transform", "scaleX(" + mobileBottomMeterState.smooth.toFixed(4) + ")", "important");
     fill.style.setProperty("opacity", fresh ? "1" : ".32", "important");
-    document.documentElement.setAttribute("data-mobile-bottom-meter-source", fresh ? "meterbus-real" : "real-unavailable");
+    document.documentElement.setAttribute("data-mobile-bottom-meter-source", fresh ? (busMode === "synthetic" ? "meterbus-synthetic-visual-only" : "meterbus-real") : "signal-unavailable");
   }
 
   function startMobileBottomMeter(){
@@ -282,6 +307,18 @@ RULES:
       fill.style.setProperty("transform", "scaleX(0)", "important");
     }
     startMobileBottomMeter();
+  }
+
+  function mountMobileFooter(){
+    if((window.innerWidth||9999) > 760) return;
+    var footer=qs("#s666MobileFooterSafe");
+    if(!footer){
+      footer=document.createElement("div");
+      footer.id="s666MobileFooterSafe";
+      footer.className="s666-mobile-footer-safe";
+      footer.textContent="© 666SOUNDsDESIGn WebRadio";
+      document.body.appendChild(footer);
+    }
   }
 
   function bindEqTriggers(){
@@ -500,7 +537,7 @@ RULES:
   }
 
   function installPcMainBackupGuard(){
-    if(window.__phase10PcMainBackupGuardInstalled) return;
+    var wasMarkedInstalled = !!window.__phase10PcMainBackupGuardInstalled;
     window.__phase10PcMainBackupGuardInstalled = true;
 
     ["#mainBtn","#fallbackBtn","#backupBtn","[data-source='main']","[data-source='backup']","[data-source='fallback']"].forEach(function(sel){
@@ -513,6 +550,12 @@ RULES:
       });
     });
 
+    if(s666CanonicalRecoveryOwner()){
+      document.documentElement.setAttribute("data-phase10-stream-guard","canonical-owner-sensor-only");
+      return;
+    }
+    if(wasMarkedInstalled) return;
+
     setInterval(function(){
       if(!phase10IsDesktopPlayer()) return;
       var audio = getAudio();
@@ -520,6 +563,10 @@ RULES:
       var src = String(audio.currentSrc || audio.getAttribute("src") || "");
       var isBackup = /fallback-stream|backup/i.test(src) || document.documentElement.getAttribute("data-phase10-stream-target") === "backup";
       if(isBackup && !phase10ManualStreamSwitchRecent()){
+        if(s666LegacyRecoveryHandoff("phase10-pc-backup-guard","backup-detected")){
+          document.documentElement.setAttribute("data-phase10-stream-guard","canonical-owner-handoff");
+          return;
+        }
         document.documentElement.setAttribute("data-phase10-stream-guard","forced-main");
         try{
           var wasPlaying = !audio.paused;
@@ -527,10 +574,6 @@ RULES:
           audio.setAttribute("src","/stream?t="+Date.now());
           audio.load();
           document.documentElement.setAttribute("data-phase10-stream-target","main");
-          var mainBtn = qs("#mainBtn");
-          var fbBtn = qs("#fallbackBtn") || qs("#backupBtn");
-          if(mainBtn) mainBtn.classList.add("is-active");
-          if(fbBtn) fbBtn.classList.remove("is-active");
           if(wasPlaying){
             var p = audio.play();
             if(p && p.catch) p.catch(function(){});
@@ -576,6 +619,10 @@ RULES:
     var target = document.documentElement.getAttribute("data-phase10-stream-target");
     var backupActive = /fallback-stream|backup/i.test(src) || target === "backup";
     if(backupActive && !phase10ManualStreamSwitchRecent()){
+      if(s666LegacyRecoveryHandoff("phase10-pc-directfix","backup-detected")){
+        document.documentElement.setAttribute("data-phase10-pc-auto-fallback","canonical-owner-handoff");
+        return;
+      }
       document.documentElement.setAttribute("data-phase10-stream-target","main");
       document.documentElement.setAttribute("data-phase10-pc-auto-fallback","blocked");
       var wasPlaying = !audio.paused;
@@ -727,7 +774,7 @@ RULES:
       rms = 0;
       document.documentElement.setAttribute("data-side-meter-signal","real-unavailable");
     }else{
-      document.documentElement.setAttribute("data-side-meter-signal", busFresh ? "meterbus-real" : "legacy-real-level");
+      document.documentElement.setAttribute("data-side-meter-signal", busFresh ? (bus && bus.source === "synthetic" ? "meterbus-synthetic-visual-only" : "meterbus-real") : "legacy-real-level");
     }
     var level = Math.max(0, Math.min(1, rms));
     sideMeterReactV1State.smooth = sideMeterReactV1State.smooth*.64 + level*.36;
@@ -1024,6 +1071,7 @@ RULES:
   }
 
   function centralAudioGuardV2Recover(reason){
+    if(s666LegacyRecoveryHandoff("phase10-central-guard", reason || "phase10-recovery")) return;
     return s666AudioOrchestraDecide(reason);
   }
   function centralAudioGuardV2Tick(){
@@ -1112,6 +1160,44 @@ RULES:
       });
     }
 
+    function syncMobileTransportUi(){
+      if((window.innerWidth||9999) > 760) return;
+      var app=qs("#mffApp");
+      if(!app) return;
+      var audio=getAudio();
+      var bodyState=(document.body&&document.body.getAttribute("data-player-state"))||"";
+      var stopped=bodyState==="stopped" || (document.body&&document.body.classList.contains("is-stopped"));
+      var state=stopped ? "stop" : (audio && !audio.paused && !audio.ended ? "play" : "pause");
+      app.setAttribute("data-mff-transport-state",state);
+      qsa('.mff-controls [data-mff="play"],.mff-controls [data-mff="pause"],.mff-controls [data-mff="stop"]',app).forEach(function(btn){
+        var active=btn.getAttribute("data-mff")===state;
+        btn.setAttribute("data-state",active?"active":"idle");
+        btn.setAttribute("aria-pressed",active?"true":"false");
+        btn.classList.toggle("mff-active",active);
+      });
+    }
+
+    function installMobileTransportUiBridge(){
+      if((window.innerWidth||9999) > 760) return;
+      var app=qs("#mffApp");
+      if(!app || app.__phase10TransportStateBridge) return;
+      app.__phase10TransportStateBridge=true;
+      var audio=getAudio();
+      var schedule=function(){ setTimeout(syncMobileTransportUi,0); setTimeout(syncMobileTransportUi,180); };
+      if(audio){
+        ["play","playing","pause","ended","waiting","error"].forEach(function(evt){
+          audio.addEventListener(evt,schedule,{passive:true});
+        });
+      }
+      app.addEventListener("click",function(ev){
+        if(ev.target && ev.target.closest && ev.target.closest(".mff-controls [data-mff]")) schedule();
+      },true);
+      app.addEventListener("touchend",function(ev){
+        if(ev.target && ev.target.closest && ev.target.closest(".mff-controls [data-mff]")) schedule();
+      },{passive:true,capture:true});
+      syncMobileTransportUi();
+    }
+
     function phase10IsMobileAudioDevice(){ return /iphone|ipad|ipod|android/i.test(navigator.userAgent||"") || (window.innerWidth||9999) <= 860; }
     function boot(){
       mountHudLogo();
@@ -1120,25 +1206,24 @@ RULES:
     hardfixTickerNoEmptyGap();
     hardfixMessageBox();
     hardfixForceMainOnlyPc();
-    uiFinetuneV1();
+    document.documentElement.setAttribute("data-phase10-legacy-ui-owner","demoted");
     iphonePcParityV1();
-    forcedUiApplyV1();
-    startSideMeterReactV1();
     startIphoneAudioStabilityGuardV2();
     directfixRestoreStatusLeds();
-    directfixTickerAndMessage();
     installPcMainBackupGuard();
     directfixPcNoAutoFallback();
-    phase10RelocatePcPanels();
     mountMobilePanelRow();
+    mountMobileFooter();
+    installMobileTransportUiBridge();
     bindMobileStreamLedSwitch();
-    mountBottomSafe();
     bindEqTriggers();
     installAudioFocusGuard();
     normalizeBoostStatusTooltip();
     // Stable maintenance only: do not relocate or delete layout nodes after first render.
     setInterval(function(){
       mountMobilePanelRow();
+      mountMobileFooter();
+      installMobileTransportUiBridge();
       bindMobileStreamLedSwitch();
       bindEqTriggers();
         installAudioFocusGuard();

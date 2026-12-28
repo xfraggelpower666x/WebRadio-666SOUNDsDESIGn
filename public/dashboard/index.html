@@ -86,8 +86,12 @@
   .led.off{background:#333;}
 
   /* ── HISTORY ── */
-  .history-list{list-style:none;}
-  .history-item{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid rgba(22,255,243,.06);}
+  .history-list{list-style:none;max-height:calc(5 * 28px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--cyan) rgba(22,255,243,.09);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;}
+  .history-list::-webkit-scrollbar{width:8px;}
+  .history-list::-webkit-scrollbar-track{background:rgba(22,255,243,.06);border-radius:8px;}
+  .history-list::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--cyan),var(--pink));border-radius:8px;border:1px solid #08101c;}
+  .history-list:focus-visible{outline:2px solid var(--pink);outline-offset:3px;}
+  .history-item{display:flex;align-items:center;gap:8px;min-height:28px;height:28px;padding:4px 0;border-bottom:1px solid rgba(22,255,243,.06);}
   .history-item:last-child{border-bottom:none;}
   .history-num{font-size:10px;color:rgba(22,255,243,.28);width:20px;flex-shrink:0;text-align:right;}
   .history-title{flex:1;font-size:12px;color:#c0dede;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -103,55 +107,172 @@
   #pollDot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);margin-right:5px;vertical-align:middle;animation:pollP 2s ease-in-out infinite;}
   @keyframes pollP{0%,100%{opacity:.2}50%{opacity:1}}
   </style>
-  </head>
+  <link rel="stylesheet" href="./audio-neon.css">
+  <link rel="stylesheet" href="/js/system-extra/govee/govee-panel.css?v=20261116">
+  <script src="/js/audio-meter-policy.js?v=signal-r1"></script>
+  <style id="dashboard-hud-css">
+  .dash-header{gap:14px;flex-wrap:wrap;padding-right:20px}.dash-header .dash-brand{flex:1 1 170px;min-width:0}.dash-header .dash-head-controls{display:flex;align-items:center;gap:14px;flex:0 1 auto;justify-content:flex-end;min-width:0;flex-wrap:wrap}.dash-header .dash-time{min-width:0;text-align:right}.dash-clock{font-size:clamp(17px,3vw,28px);letter-spacing:.045em;white-space:nowrap}.dash-date{text-align:right;white-space:nowrap}.dash-header .lyvra-site-link{position:static!important;flex:0 0 auto;max-width:100%;white-space:nowrap}.dash-grid{grid-template-columns:minmax(0,1fr) minmax(270px,320px)}.dash-grid>div{min-width:0}.card{transition:border-color .2s ease,box-shadow .2s ease}.card:hover,.card:focus-within{border-color:#16fff380;box-shadow:0 0 24px #16fff329,inset 0 0 15px #ff3dbb11}.cyber-frequency{border-color:#ff3dbb66;position:relative;isolation:isolate}.cyber-frequency::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 24px #ff3dbb12}.frequency-heading{font-size:clamp(19px,2.7vw,28px);color:#fff;margin:0 0 8px}.frequency-heading span{color:var(--pink)}.frequency-intro{font-size:12px;line-height:1.55;color:#b5c8da;margin-bottom:16px}.radio-embed{width:100%;max-width:680px;margin:0 auto}.radio-embed iframe{display:block;width:100%;height:390px;min-height:365px;border:0;border-radius:18px}.hud-telemetry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}.hud-telemetry details{border:1px solid #16fff342;border-radius:12px;padding:10px;min-width:0;background:#050e1cbb;cursor:pointer}.hud-telemetry details:hover,.hud-telemetry details[open]{border-color:var(--pink);box-shadow:0 0 12px #ff3dbb32}.hud-telemetry summary{list-style:none}.hud-telemetry summary::-webkit-details-marker{display:none}.hud-telemetry small{display:block;color:#86b4bb;letter-spacing:.12em;font-size:9px}.hud-telemetry strong{display:block;margin-top:5px;color:var(--cyan);font-size:clamp(13px,1.8vw,19px);overflow-wrap:anywhere}.hud-telemetry details p{font-size:11px;line-height:1.5;color:#d9d5ea;margin-top:10px}.hud-subline{color:#a4afc7;font-size:11px;margin-top:10px}.audio-neon-controls{margin-top:14px}.radio-cyber-hud{position:relative;z-index:2}.dash-footer{position:relative;z-index:2}@media(max-width:860px){.dash-grid{grid-template-columns:1fr}}@media(max-width:600px){.dash-grid{padding:12px;gap:12px}.dash-header{padding:12px;gap:8px}.dash-header .dash-brand{flex:1 1 150px}.dash-header .dash-head-controls{gap:8px}.dash-date{font-size:8px;letter-spacing:0}.dash-header .lyvra-site-link{font-size:10px;padding:5px 8px}.hud-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.radio-embed iframe{height:410px}}@media(max-width:380px){.dash-header .dash-brand{flex-basis:100%}.dash-header .dash-head-controls{flex:1 1 100%;justify-content:space-between}.dash-header .dash-time{text-align:left}.dash-date{text-align:left}}@media(prefers-reduced-motion:reduce){.card{transition:none}}
+  </style>
+  <style id="dash-hud-repair-v2">
+  /* Original-Layout und WEBLyvra-Audiosignal-Logik erhalten, doppelte Blöcke vermeiden. */
+  #radio .audio-neon-controls{max-width:680px;margin:14px auto 0;padding:16px;border-color:#16fff365;background:#090f1dda;border-radius:14px}
+  #radio .audio-neon-controls h3{font-size:18px;margin:0 0 10px}
+  #radio .audio-neon-controls button{font-size:12px;border-radius:999px;padding:9px 14px}
+  #radio .audio-neon-controls p{font-size:12px;line-height:1.5;margin:9px 0}
+  #radio .neon-band-meter{width:100%}
+  .radio-embed iframe{height:365px;min-height:365px;max-width:680px}
+  .dash-grid{grid-template-columns:minmax(0,1fr) minmax(250px,320px)}
+  .hud-status-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 22px;margin:0 auto;max-width:1300px}
+  .hud-pill{appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:7px 11px;border:1px solid #14edfcac;border-radius:999px;background:linear-gradient(135deg,#091222,#050b1b);color:#e4faff;font:700 10px/1 "Courier New",monospace;letter-spacing:.05em;box-shadow:0 0 9px #08d4ef22;cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease}
+  .hud-pill .hud-led{width:7px;height:7px;border-radius:50%;background:#40535b;box-shadow:0 0 4px #06d6f43b}
+  .hud-pill[data-health="ok"] .hud-led{background:#21f8ea;box-shadow:0 0 9px #21f8ea}
+  .hud-pill[data-health="warn"] .hud-led{background:#ff3dbb;box-shadow:0 0 9px #ff3dbb}
+  .hud-pill:hover,.hud-pill:focus-visible,.hud-pill[aria-pressed="true"]{border-color:#ff3dbb;box-shadow:0 0 15px #ff3dbb66;outline:none}
+  .hud-pill:active{transform:scale(.97)}
+  .hud-spacer{flex:1 0 10px}
+  .hud-modal[hidden]{display:none!important}
+  .hud-modal{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:16px;background:#010409d9;backdrop-filter:blur(8px)}
+  .hud-dialog{width:min(900px,100%);max-height:88dvh;display:flex;flex-direction:column;gap:12px;overflow:hidden;border:1px solid #16fff3a8;border-radius:18px;background:#080e1ded;box-shadow:0 0 40px #16fff322,0 0 35px #ff3dbb23;padding:18px}
+  .hud-dialog-header{display:flex;align-items:center;gap:12px}
+  .hud-dialog-header h2{font-size:clamp(16px,2.4vw,23px);color:#16fff3;flex:1;min-width:0}
+  .hud-dialog-header button{color:white;background:#260d30;border:1px solid #ff3dbb;border-radius:10px;min-width:42px;min-height:38px;cursor:pointer}
+  .hud-endpoint{overflow-wrap:anywhere;color:#ff84d4;font-size:11px}
+  .hud-modal-body{min-height:120px;max-height:57dvh;overflow:auto;background:#040914;border:1px solid #16fff32f;border-radius:10px;padding:12px}
+  .hud-modal-body pre{color:#c6f9f5;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 Consolas,monospace}
+  .hud-html-frame{width:100%;height:48dvh;background:#fff;border:0;border-radius:7px}
+  .hud-modal-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hud-modal-actions span{font-size:11px;color:#16fff3}
+  .hud-render-toggle{align-self:flex-start;border:1px solid #16fff35c;border-radius:9px;background:#071522;color:#d7f9fa;cursor:pointer;padding:8px;font:11px monospace}
+  body.hud-modal-open{overflow:hidden}
+  @media(max-width:860px){.dash-grid{grid-template-columns:minmax(0,1fr)}.hud-status-bar{padding:9px 12px}}
+  @media(max-width:600px){.hud-pill{font-size:10px;min-height:38px}.hud-spacer{display:none}.radio-embed iframe{height:390px;min-height:390px}#radio .audio-neon-controls{padding:13px}.hud-dialog{padding:12px;max-height:92dvh}}
+  </style>
+  <style id="dash-miniplayer-framefit-v3">
+  /* Nicht mit starrer Iframe-Höhe 365px leeren Raum reservieren. Miniplayer-Panels expandieren trotzdem. */
+  #radio .radio-embed{max-width:680px;margin-inline:auto}
+  #radio .radio-embed iframe{height:198px;min-height:0!important;max-height:none;border:0;overflow:hidden;background:transparent}
+  #radio .audio-neon-controls{margin:12px auto 0}
+  #radio .audio-neon-controls button{white-space:normal}
+  @media(max-width:600px){#radio .radio-embed iframe{height:245px;min-height:0!important}}
+  </style>
+
+  <style id="dashboard-one-screen-layout-v1">
+  /* PC command surface: no outer scrolling on typical laptop screens; only song list scrolls. */
+  @media (min-width: 861px) {
+    :root{--dash-gap:10px}
+    body{min-height:100dvh}
+    .dash-header{position:relative;padding:10px 18px 9px;min-height:62px}
+    .dash-logo{font-size:12px}
+    .dash-clock{font-size:clamp(19px,2.2vw,25px)}
+    .hud-status-bar{padding:8px 14px;gap:6px}
+    .hud-pill{min-height:28px;padding:5px 9px}
+    .dash-grid{grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:var(--dash-gap);padding:6px 14px 8px;max-width:1600px;align-items:start}
+    .dash-grid>div{gap:var(--dash-gap)!important;min-width:0}
+    .card{padding:11px 14px;border-radius:13px}
+    .card-label{margin-bottom:7px}
+    #radio .frequency-heading{font-size:clamp(18px,2vw,24px);margin-bottom:4px}
+    #radio .frequency-intro{font-size:11px;margin-bottom:8px;line-height:1.4}
+    #radio .radio-embed{max-width:680px}
+    #radio .audio-neon-controls{padding:10px 12px;margin:8px auto 0;border-radius:12px}
+    #radio .audio-neon-controls h3{font-size:15px;margin:0 0 5px}
+    #radio .audio-neon-controls button{min-height:30px;padding:5px 11px;font-size:11px}
+    #radio .audio-neon-controls p{margin:5px 0;font-size:10px;line-height:1.35}
+    #radio .neon-band-meter{padding:6px 8px;gap:8px}
+    #radio .neon-band-meter i{height:13px;margin-top:3px}
+    .status-item{padding:6px 0;font-size:11px;min-height:29px}
+    .history-item{height:27px;min-height:27px}
+    .history-list{max-height:calc(5 * 27px)}
+    .history-title{font-size:11px}
+    .broadcast-msg{font-size:12px;min-height:30px;line-height:1.4}
+    .dash-footer{padding:7px 10px;font-size:9px}
+  }
+  @media (min-width:861px) and (max-height:730px) {
+    .dash-header{min-height:52px;padding:6px 14px}
+    .hud-status-bar{padding-block:4px}
+    .hud-pill{min-height:26px}
+    .dash-grid{padding-block:4px}
+    #radio .frequency-intro{margin-bottom:5px}
+    #radio .audio-neon-controls p[data-neon-note]{display:none}
+    .status-item{padding:4px 0;min-height:25px}
+    .history-item{height:25px;min-height:25px}
+    .history-list{max-height:125px}
+  }
+  @media(max-width:860px) {
+    .dash-grid{grid-template-columns:1fr}
+    .dash-grid>div{min-width:0}
+  }
+  </style>
+  <style id="dashboard-peak-brand-history-v2">
+  .radio-head-brand{display:flex;align-items:center;gap:14px;margin:0 0 8px;min-width:0}
+  .radio-head-brand>div{min-width:0;flex:1}
+  .radio-brand-logo{width:clamp(75px,9vw,122px);max-height:122px;height:auto;object-fit:contain;object-position:center;flex:none;filter:drop-shadow(0 0 13px rgba(255,61,187,.26))}
+  .radio-head-subtitle{color:#88dce7;font-size:10px;letter-spacing:.1em;line-height:1.4;margin-top:5px}
+  .dash-history-wide{grid-column:1/-1;min-width:0}
+  .dash-history-wide .card{width:100%}
+  .dash-history-wide .history-list{max-height:calc(5 * 27px)}
+  .dash-history-wide .history-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(min-width:861px){.radio-brand-logo{width:clamp(80px,8.5vw,116px)}.dash-history-wide .card{padding:10px 14px}}
+  @media(max-width:600px){.radio-brand-logo{width:74px;max-height:90px}.radio-head-brand{gap:9px}.radio-head-subtitle{font-size:8px}}
+  </style>
+  <link rel="stylesheet" href="/css/player-admin-overlay.css?v=666stream-hud-real-v4">
+  <style id="dash-true-status-v4">
+  .hud-pill[data-health="pending"] .hud-led{background:#ffbd3b;box-shadow:0 0 8px #ffbd3b}
+  .hud-pill[data-health="error"] .hud-led{background:#ff3b64;box-shadow:0 0 9px #ff3b64}
+  .hud-pill[data-health="off"] .hud-led{background:#43545d;box-shadow:none}
+  .hud-pill[data-health="ok"] .hud-led{background:#0fffe9;box-shadow:0 0 9px #0fffe9}
+  </style>
+  <style id="lyvra-site-link-style">.lyvra-site-link{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:80;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid #ff62d5;border-radius:999px;background:rgba(24,6,42,.94);color:#fff;text-decoration:none;font:700 12px/1.2 system-ui,Arial,sans-serif;box-shadow:0 0 14px rgba(255,66,202,.35);max-width:calc(100vw - 20px)}.lyvra-site-link:hover,.lyvra-site-link:focus-visible{background:#48165c;outline:2px solid #52efff;outline-offset:2px}@media(max-width:520px){.lyvra-site-link{font-size:11px;padding:5px 8px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}}</style>
+</head>
   <body>
 
+
   <header class="dash-header">
-    <div>
+    <div class="dash-brand">
       <div class="dash-logo">666<span>SOUNDs</span>DESIGn</div>
       <div style="font-size:10px;color:rgba(22,255,243,.4);letter-spacing:.12em;margin-top:2px;">LIVE DASHBOARD</div>
     </div>
-    <div style="text-align:right">
+    <div class="dash-head-controls"><div class="dash-time">
       <div class="dash-clock" id="clock">--:--:--</div>
       <div class="dash-date"  id="dateStr">---</div>
-    </div>
+    </div><a class="lyvra-site-link" href="https://weblyvra.666soundsdesign-broadcaster.com/" target="_blank" rel="noopener noreferrer" aria-label="LYVRA Website in neuem Tab öffnen">💜 LYVRA</a></div>
   </header>
+
+<!-- 666STREAM HUD: reine Status-/Diagnose-Panels. Die originalen Wiedergabe-, Boost-, Discord- und Streamwechsel-Funktionen befinden sich ausschließlich im originalen MiniPlayer. -->
+  <nav class="hud-status-bar" aria-label="Cyber HUD Endpunkte">
+    <button class="hud-pill" type="button" data-hud-title="Stream / Health" data-hud-path="/health" aria-pressed="false" title="Stream / Health · /health"><span class="hud-led" aria-hidden="true"></span><span>STR</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Stream Buffer · Verbindungsdiagnose" data-hud-path="/health" aria-pressed="false" title="Stream Buffer · Audio-Wiedergabe wird im MiniPlayer überwacht, Serverstatus hier"><span class="hud-led" aria-hidden="true"></span><span>SB</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Stream-Quellen" data-hud-path="/api/runtime-config/status" aria-pressed="false" title="Stream-Quellen · /api/runtime-config/status"><span class="hud-led" aria-hidden="true"></span><span>SRC</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Metadaten" data-hud-path="/api/nowplaying" aria-pressed="false" title="Metadaten · /api/nowplaying"><span class="hud-led" aria-hidden="true"></span><span>MET</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Worker" data-hud-path="/health" aria-pressed="false" title="Worker · /health"><span class="hud-led" aria-hidden="true"></span><span>WRK</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Audio-Konfiguration" data-hud-path="/api/runtime-config/status" aria-pressed="false" title="Audio-Konfiguration · /api/runtime-config/status"><span class="hud-led" aria-hidden="true"></span><span>AUD</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Watchdog · Player-Alert-Backend" data-hud-path="/api/player-alert/status" aria-pressed="false" title="Player Alert · /api/player-alert/status"><span class="hud-led" aria-hidden="true"></span><span>WCH</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Recovery-Konfiguration" data-hud-path="/api/runtime-config/status" aria-pressed="false" title="Recovery-Konfiguration · /api/runtime-config/status"><span class="hud-led" aria-hidden="true"></span><span>RCN</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Meter · Metadaten / echte Audio-Pegel im Frequenzraum" data-hud-path="/api/nowplaying" aria-pressed="false" title="Metadaten-Monitor · /api/nowplaying"><span class="hud-led" aria-hidden="true"></span><span>MTR</span></button>
+    <span class="hud-spacer" aria-hidden="true"></span>
+    <button id="statusAdmin" class="hud-pill" type="button" data-hud-title="Geschütztes Admin-Panel" data-hud-action="admin" aria-pressed="false" title="Geschütztes Radio-Admin-Menü öffnen"><span class="hud-led" aria-hidden="true"></span><span>ADM</span></button>
+    <button class="hud-pill" type="button" id="statusGovee" data-hud-title="Govee Cloud API" aria-haspopup="dialog" aria-controls="web-govee" data-govee-requires-admin="true" title="Govee-Cloud steuern"><span class="hud-led" aria-hidden="true"></span><span>GOV</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Hauptstream" data-hud-action="main" aria-pressed="false" title="Im MiniPlayer auf Hauptstream umschalten"><span class="hud-led" aria-hidden="true"></span><span>M</span></button>
+    <button class="hud-pill" type="button" data-hud-title="Backupstream" data-hud-action="backup" aria-pressed="false" title="Im MiniPlayer auf Backupstream umschalten"><span class="hud-led" aria-hidden="true"></span><span>B</span></button>
+  </nav>
 
   <main class="dash-grid">
 
     <!-- LEFT COLUMN -->
     <div style="display:flex;flex-direction:column;gap:16px;">
 
-      <!-- NOW PLAYING -->
-      <section class="card">
-        <div class="card-label">Now Playing</div>
-        <div class="now-row">
-          <div id="artworkWrap"><div class="now-artwork-ph">🎵</div></div>
-          <div class="now-text">
-            <div class="now-title"  id="nowTitle">Verbinde…</div>
-            <div class="now-artist" id="nowArtist">&nbsp;</div>
-            <div class="now-badges">
-              <span class="badge"      id="nowListeners">👤 –</span>
-              <span class="badge"      id="nowUniq">✨ – unique</span>
-              <span class="badge pink" id="nowBitrate">– kbps</span>
-            </div>
-            <div class="dj-live" id="djLiveRow">
-              <div class="dj-dot"></div>
-              <img class="dj-avatar" id="djAvatar" src="" alt="">
-              <span class="dj-name" id="djName">LIVE DJ</span>
-            </div>
-          </div>
-        </div>
-        <div class="eq-bars paused" id="eqBars"></div>
+      <!-- Einziger Audio-Player: originaler WebRadio MiniPlayer mit sämtlichen Funktionen. -->
+      <section id="radio" class="card cyber-frequency radio-cyber-hud" aria-label="Radio MiniPlayer und audioreaktives Cyber HUD">
+        <div class="card-label">CYBER FREQUENCY HUD · LIVE STREAM</div>
+        <div class="radio-head-brand"><img class="radio-brand-logo" src="https://weblyvra.666soundsdesign-broadcaster.com/assets/lyvra-frequency-room-original.png" alt="LYVRA — Original Cyber-Logo" loading="eager" decoding="async" width="1254" height="1254"><div><h2 class="frequency-heading">Ein gemeinsamer <span>Frequenzraum.</span></h2><p class="radio-head-subtitle">666SOUNDsDESIGn · LIVE FREQUENCY</p></div></div>
+        <p class="frequency-intro">Klang wird Licht. Der unveränderte MiniPlayer bietet seine vollständigen Audio-, EQ-, Boost-, Stream- und Radiofunktionen. Die HUD-Effekte zeigen gemessene Audiopegel oder den gekennzeichneten iPhone-/iPad-Ersatz.</p>
+        <div class="radio-embed"><iframe id="dashboardMiniPlayer" src="https://webradio.666soundsdesign-broadcaster.com/embed/miniplayer.html" title="666SOUNDsDESIGn WebRadio MiniPlayer" width="100%" height="198" loading="eager" allow="autoplay"></iframe></div>
+        <aside id="audio-neon-controls" class="audio-neon-controls" aria-labelledby="audio-neon-title">
+          <h3 id="audio-neon-title">Klang wird Licht.</h3><button type="button" aria-pressed="false">Neon-Effekte einschalten</button>
+          <p data-neon-status role="status">Effekte aus</p>
+          <div class="neon-band-meter" role="img" aria-label="Audiopegel-Anzeige: Bass, Mitten und Höhen"><span>BASS<i data-neon-band="bass"></i></span><span>MITTEN<i data-neon-band="mid"></i></span><span>HÖHEN<i data-neon-band="high"></i></span></div>
+          <p data-neon-note>Bass, Mitten und Höhen steuern das Neonlicht. Keine Mikrofonfreigabe, keine Audioaufzeichnung.</p>
+        </aside>
       </section>
 
-      <!-- RECENTLY PLAYED -->
-      <section class="card">
-        <div class="card-label">Recently Played (letzte 20 Tracks)</div>
-        <ul class="history-list" id="historyList">
-          <li class="history-item"><span class="history-title" style="color:rgba(22,255,243,.25);font-style:italic">Warte auf Daten…</span></li>
-        </ul>
-      </section>
 
     </div>
 
@@ -170,6 +291,14 @@
           <span class="status-val cyan" id="stListeners">–</span>
         </div>
         <div class="status-item">
+          <span class="status-key" title="Echter Peak vom Shoutcast-DNAS v2.6 Statistik-Endpunkt">Peak Zuhörer</span>
+          <span class="status-val cyan" id="stPeak">–</span>
+        </div>
+        <div class="status-item">
+          <span class="status-key">Zuhörer Limit</span>
+          <span class="status-val" id="stLimit">–</span>
+        </div>
+        <div class="status-item">
           <span class="status-key">Unique Listeners</span>
           <span class="status-val" id="stUniq">–</span>
         </div>
@@ -186,8 +315,8 @@
           <span class="status-val" id="stUpdated">–</span>
         </div>
         <div class="status-item">
-          <span class="status-key">Tracks heute</span>
-          <span class="status-val cyan" id="stTrackCount">0</span>
+          <span class="status-key" title="Anzahl der vom Upstream gelieferten gespielten Titel. Keine verifizierte Tageszählung.">Tracks im Verlauf</span>
+          <span class="status-val cyan" id="stTrackCount">–</span>
         </div>
       </section>
 
@@ -200,8 +329,57 @@
 
     </div>
 
+    <div class="dash-history-wide">      <!-- RECENTLY PLAYED -->
+      <section class="card">
+        <div class="card-label">Recently Played (letzte 20 Tracks)</div>
+        <ul class="history-list" id="historyList" tabindex="0" aria-label="Die letzten 20 gespielten Titel, fünf gleichzeitig sichtbar, weitere Einträge scrollbar">
+          <li class="history-item"><span class="history-title" style="color:rgba(22,255,243,.25);font-style:italic">Warte auf Daten…</span></li>
+        </ul>
+      </section>
+    </div>
+
   </main>
 
+  <div class="hud-modal" id="hudModal" hidden role="presentation">
+    <section class="hud-dialog" role="dialog" aria-modal="true" aria-labelledby="hudModalTitle" tabindex="-1">
+      <div class="hud-dialog-header"><h2 id="hudModalTitle">HUD Antwort</h2><button type="button" id="hudClose" aria-label="Overlay schließen">✕</button></div>
+      <div class="hud-endpoint" id="hudEndpoint"></div>
+      <div class="hud-modal-body" id="hudModalBody"><pre id="hudResponse">Warte auf Antwort …</pre></div>
+      <div class="hud-modal-actions"><button type="button" class="hud-render-toggle" id="hudRender" hidden>HTML-Vorschau anzeigen</button><button type="button" class="hud-render-toggle" id="hudCopy">📋 Antwort kopieren</button><span id="hudCopyStatus" role="status" aria-live="polite"></span></div>
+    </section>
+  </div>
+  <dialog id="web-govee" class="govee-panel" aria-labelledby="web-govee-title">
+    <h2 id="web-govee-title">Govee Lichtsteuerung</h2>
+    <fieldset>
+      <legend>Govee Cloud API</legend>
+      <label>Gerätebereich <select data-area><option value="bars">LightBars</option><option value="tv">TV</option></select></label>
+      <label><input type="checkbox"> Audio-Reaktivität</label>
+      <label data-govee-ios hidden><input type="checkbox"> Simulierte iOS-Pegel für Govee verwenden</label>
+      <label>Modus <select data-mode><option value="auto">Automatisch</option><option value="cyber">Cyber</option><option value="club">Club</option><option value="ambient">Ambient</option></select></label>
+      <label>Testfarbe <input type="color" value="#00b4ff"></label>
+      <label>Testfarb-Intensität <input type="range" min="1" max="100" value="65"></label>
+      <div>
+        <button type="button" data-action="devices">Geräte prüfen</button>
+        <button type="button" data-action="color">Farbe testen</button>
+        <button type="button" data-action="on">Licht an</button>
+        <button type="button" data-action="off">Licht aus</button>
+      </div>
+    </fieldset>
+    <details data-asus-aura>
+      <summary>ASUS Aura · Windows</summary>
+      <p>Windows-Starter aus <code>tools/asus-aura-web</code> öffnen und den dort angezeigten Kopplungscode eingeben.</p>
+      <label>Kopplungscode <input type="password" data-aura-code autocomplete="off" maxlength="48"></label>
+      <button type="button" data-aura-acquire>Aura übernehmen</button>
+      <label>Gerät <select data-aura-device></select></label>
+      <label>Farbe <input type="color" data-aura-color value="#00b4ff"></label>
+      <button type="button" data-aura-apply>Farbe anwenden</button>
+      <label><input type="checkbox" data-aura-bass> Bassreaktion · gemessener Pegel</label>
+      <button type="button" data-aura-release>Aura freigeben</button>
+      <p data-aura-status role="status">Lokalen ASUS-Aura-Dienst starten.</p>
+    </details>
+    <p role="status" aria-live="polite"></p>
+    <button type="button" data-close>Schließen</button>
+  </dialog>
   <footer class="dash-footer">
     <span id="pollDot"></span>
     LIVE · nowplaying alle 10s · broadcast alle 15s &nbsp;|&nbsp; 666SOUNDsDESIGn WebRadio
@@ -214,7 +392,7 @@
   /* ── State ── */
   var localHistory = [];
   var lastTitle    = '';
-  var trackCount   = 0;
+  // Keine scheinpräzise lokale Tageszählung aus Browser-Polls.
 
   /* ── Clock ── */
   function updateClock(){
@@ -227,27 +405,9 @@
   }
   setInterval(updateClock,1000); updateClock();
 
-  /* ── EQ bars ── */
-  var eqBars=document.getElementById('eqBars');
-  [14,22,30,18,26,36,20,32,16,28,24,12,34,22,18,30].forEach(function(h,i){
-    var b=document.createElement('div'); b.className='eq-bar';
-    b.style.setProperty('--h',h+'px'); b.style.setProperty('--d',(0.38+(i%5)*0.12)+'s');
-    eqBars.appendChild(b);
-  });
-
   /* ── Helpers ── */
   function esc(s){var d=document.createElement('div');d.textContent=String(s||'');return d.innerHTML;}
   function el(id){return document.getElementById(id);}
-
-  /* ── Artwork ── */
-  function setArtwork(url){
-    var w=el('artworkWrap');
-    if(url){
-      w.innerHTML="<img class=\"now-artwork\" src=\"" + esc(url) + "\" onerror=\"this.parentNode.innerHTML='&lt;div class=&quot;now-artwork-ph&quot;&gt;🎵&lt;/div&gt;'\" alt=\"\">";
-    } else {
-      w.innerHTML='<div class="now-artwork-ph">🎵</div>';
-    }
-  }
 
   /* ── History ── */
   function renderHistory(apiHistory){
@@ -268,20 +428,22 @@
       list.innerHTML='<li class="history-item"><span class="history-title" style="color:rgba(22,255,243,.25);font-style:italic">Noch keine Tracks gespielt.</span></li>';
       return;
     }
+    var previousScroll=list.scrollTop;
     list.innerHTML=items.slice(0,20).map(function(item,i){
       return '<li class="history-item'+(i===0?' fresh':'')+'">'+
         '<span class="history-num">'+item.num+'</span>'+
         '<span class="history-title">'+esc(item.title)+'</span>'+
       '</li>';
     }).join('');
+    list.scrollTop=previousScroll;
   }
 
   function addLocalHistory(title){
     if(!title||title===lastTitle)return;
-    lastTitle=title; trackCount++;
+    lastTitle=title;
     localHistory.unshift({title:title,time:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})});
     if(localHistory.length>20)localHistory.pop();
-    el('stTrackCount').textContent=trackCount;
+    /* Der tatsächliche Verlauf wird bei jedem Metadatenabruf neu ausgewertet. */
   }
 
   function dashCleanText(value){return String(value??'').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();}
@@ -329,7 +491,7 @@
     var title    = servedTitle ? dashCleanTitle(servedTitle) : dashNormalizeTitle(rawTitle,rawArtist);
     var art      = d.art_full || d.art          || d.artwork      || d.cover             || d.icon || d.logo || '';
     var listeners= d.listeners|| d.currentlisteners || d.listener_count || '';
-    var uniq     = d.uniq     || d.unique_listeners || '';
+    var uniq     = d.ulistener ?? d.uniq ?? d.unique_listeners ?? d.uniqueListeners ?? d.unique ?? '';
     var bitrate  = d.bitrate  || d.kbps         || '';
     var dj       = dashFirstText(d.dj_display,d.dj,d.djusername,d.streamer,d.presenter,d.live_dj,d.dj_status,d.client,d.live&&d.live.streamer_name,d.live&&d.live.streamer,d.live&&d.live.name);
     var djpic    = d.dj_profile || d.dj_image   || '';
@@ -352,39 +514,26 @@
 
     if(!title)return; // nothing useful
 
-    // ── Now Playing card ──
-    el('nowTitle').textContent    = title;
-    el('nowArtist').textContent   = dj;
-    el('nowListeners').textContent= '👤 '+(listeners||'–');
-    el('nowUniq').textContent     = '✨ '+(uniq||'–')+' unique';
-    el('nowBitrate').textContent  = (bitrate?bitrate+' kbps':'– kbps');
-
-    // ── DJ Live row ──
-    var djRow=el('djLiveRow');
-    el('djName').textContent=dj;
-    var av=el('djAvatar');
-    if(djpic && dj !== 'LYVRA DJ'){ av.src=djpic; av.style.display=''; }
-    else { av.style.display='none'; }
-    djRow.classList.add('visible');
-
     // ── Status card ──
     el('stStream').innerHTML='<span class="led on"></span>ONLINE';
     el('stListeners').textContent=listeners||'–';
-    el('stUniq').textContent=uniq||'–';
+    el('stUniq').textContent=uniq!==''?uniq:'–';
     el('stBitrate').textContent=bitrate?bitrate+' kbps':'–';
     el('stDj').textContent=dj;
     el('stUpdated').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
-    // ── Artwork ──
-    setArtwork(art);
 
     // ── EQ on ──
-    el('eqBars').classList.remove('paused');
+    /* Kein künstlicher EQ: echte MiniPlayer-Pegel steuern die externen Neon-Effekte. */
 
     // ── History ──
     if(Array.isArray(history) && history.length){
+      el('stTrackCount').textContent=String(history.length);
+      el('stTrackCount').title='Echte Einträge im Upstream-Verlauf; nicht notwendigerweise alle Titel von heute.';
       renderHistory(history);
     } else {
+      el('stTrackCount').textContent='–';
+      el('stTrackCount').title='Upstream liefert keine vollständig auswertbare Verlaufsliste.';
       addLocalHistory(title);
       renderHistory(null);
     }
@@ -392,7 +541,7 @@
 
   function applyOffline(){
     el('stStream').innerHTML='<span class="led off"></span>OFFLINE';
-    el('eqBars').classList.add('paused');
+    /* Bei Offline bleiben die Pegel ohne künstliche Bewegung. */
   }
 
   /* ── Poll /api/nowplaying ── */
@@ -429,5 +578,187 @@
 
   })();
   </script>
-  </body>
+  <script id="dash-miniplayer-autofit-v4">
+  (() => {
+    'use strict';
+    const frame=document.getElementById('dashboardMiniPlayer');
+    if(!frame)return;
+    let observer=null,disposed=false;
+    function fit(){
+      if(disposed)return;
+      try{
+        const doc=frame.contentDocument;
+        const player=doc?.querySelector('.player');
+        if(!player)return;
+        // Wichtig: NIE body.scrollHeight oder documentElement.scrollHeight messen:
+        // diese enthalten bei expandiertem Iframe dessen eigene leere Fläche.
+        const rect=player.getBoundingClientRect();
+        const pad=Number.parseFloat(getComputedStyle(doc.body).paddingBottom)||0;
+        const height=Math.max(150,Math.min(1100,Math.ceil(rect.bottom+pad+3)));
+        if(Math.abs(frame.getBoundingClientRect().height-height)>2)frame.style.height=height+'px';
+      }catch(_){
+        // MiniPlayer bleibt bedienbar, falls die Origin künftig abweichen sollte.
+        frame.style.height=matchMedia('(max-width:600px)').matches?'245px':'198px';
+      }
+    }
+    function bind(){
+      observer?.disconnect();
+      try{
+        const doc=frame.contentDocument;
+        const player=doc?.querySelector('.player');
+        if(!player)return;
+        observer=new ResizeObserver(()=>requestAnimationFrame(fit));
+        observer.observe(player);
+        player.addEventListener('click',()=>requestAnimationFrame(fit),{passive:true});
+        doc.fonts?.ready?.then(fit);
+        fit();
+      }catch(_){fit()}
+    }
+    frame.addEventListener('load',bind);
+    if(frame.contentDocument?.readyState==='complete')bind();
+    window.addEventListener('resize',fit,{passive:true});
+    window.addEventListener('pagehide',()=>{disposed=true;observer?.disconnect()},{once:true});
+  })();
+  </script>
+
+
+  <script src="/js/admin-auth-client.js?v=dash-real-v4"></script>
+  <script src="/js/player-admin-overlay.js?v=dash-real-v4"></script>
+  <script id="dash-real-status-v4">
+  (() => {
+    'use strict';
+    const frame=document.getElementById('dashboardMiniPlayer');
+    const buttons=[...document.querySelectorAll('button.hud-pill')];
+    const code=label=>buttons.find(b=>b.lastElementChild?.textContent?.trim()===label);
+    const mark=(label,kind,info)=>{const b=code(label);if(b){b.dataset.health=kind;b.title=info;}};
+    function player(){try{return frame?.contentWindow?.S666EmbedControl||null}catch(_){return null}}
+    function clientState(){
+      const state=player()?.getState?.();
+      if(!state){['STR','SRC','AUD','SB','RCN','WCH','MTR','M','B'].forEach(k=>mark(k,'off','MiniPlayer nicht bereit'));return;}
+      const playing=state.playing===true;
+      mark('STR',state.error?'error':state.waiting||state.recovering?'pending':playing?'ok':'off',state.error?'Streamfehler':state.waiting?'Stream puffert':playing?'Stream spielt im MiniPlayer':'Stream pausiert / nicht gestartet');
+      mark('SRC',playing?'ok':state.waiting?'pending':'off',playing?'Aktive Quelle: '+state.source:'Quelle ausgewählt, Wiedergabe inaktiv');
+      mark('AUD',state.playing?'ok':state.error?'error':'off',state.playing?'Audio spielt':state.error?'Audiofehler':'Audio pausiert');
+      mark('SB',state.waiting?'pending':state.playing?'ok':'off',state.waiting?'Stream puffert':state.playing?'Wiedergabe ohne Pufferereignis':'Kein aktiver Stream');
+      mark('RCN',state.recovering?'pending':state.error?'error':'off',state.recovering?'Aktive Wiederverbindung':state.error?'Streamfehler':'Keine Recovery aktiv');
+      mark('WCH',state.watchdogStatus==='healthy'?'ok':state.watchdogStatus==='buffering'||state.watchdogStatus==='stalled'?'pending':state.watchdogStatus==='fault'?'error':'off',state.watchdogStatus==='healthy'?'Audio-Watchdog: echte Audiozeit schreitet fort':state.watchdogStatus==='stalled'?'Audio-Watchdog: keine Audiozeit-Fortschritte (Recovery-Owner prüft)':state.watchdogStatus==='buffering'?'Audio-Watchdog: Puffern / Audiozeit wird geprüft':state.watchdogStatus==='fault'?'Audio-Watchdog: Audiofehler erkannt':'Audio-Watchdog: inaktiv');
+      mark('MTR',state.meterAvailable?'ok':state.meterMode==='synthetic'?'pending':'off',state.meterAvailable?'Echte FFT-Audioanalyse läuft':state.meterMode==='synthetic'?'iPhone/iPad · simulierte Pegel':'Keine bestätigten aktuellen Audiopegel');
+      mark('M',playing&&state.source==='main'?'ok':'off','Hauptstream '+(state.source==='main'?(playing?'aktiv':'ausgewählt, pausiert'):'nicht ausgewählt'));
+      mark('B',playing&&state.source==='backup'?'ok':'off','Backupstream '+(state.source==='backup'?(playing?'aktiv':'ausgewählt, pausiert'):'nicht ausgewählt'));
+    }
+    for(const target of ['main','backup']){
+      document.querySelector('[data-hud-action="'+target+'"]')?.addEventListener('click',async()=>{
+        const p=player();if(!p){mark(target==='main'?'M':'B','error','MiniPlayer nicht bereit');return;}
+        const key=target==='main'?'M':'B';mark(key,'pending','Wechsle Streamquelle');
+        try{await p.switchStream(target);}catch(e){mark(key,'error',String(e?.message||e));}
+        clientState();
+      });
+    }
+    mark('ADM','off','Geschützter Admin-Zugang, kein Loginstatus bestätigt');
+    mark('GOV','off','Govee-Cloud noch nicht bestätigt');
+    window.addEventListener('s666:govee-state', event => {
+      const { state, error } = event.detail;
+      mark('GOV', state==='online'?'ok':state==='connecting'?'pending':state==='offline'?'error':'off',
+        error || (state==='online'?'Govee-Cloud bestätigt':'Govee-Cloud · '+state));
+    });
+    async function fetchData(url){
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+      try{const r=await fetch(url,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}
+      catch(_){return null}finally{clearTimeout(timer)}
+    }
+    async function server(){
+      const [health,meta,stats]=await Promise.all([fetchData('/health'),fetchData('/api/nowplaying'),fetchData('/api/shoutcast/stats')]);
+      mark('WRK',health?.ok===true?'ok':'error',health?.ok?'Worker-Health bestätigt':'Worker-Health fehlt');
+      mark('MET',meta?.title?'ok':'error',meta?.title?'Metadaten empfangen':'Keine Titeldaten bestätigt');
+      const valid=n=>Number.isSafeInteger(n)&&n>=0;
+      document.getElementById('stPeak').textContent=stats?.ok===true&&valid(stats.peaklisteners)?String(stats.peaklisteners):'–';
+      document.getElementById('stLimit').textContent=stats?.ok===true&&valid(stats.maxlisteners)?String(stats.maxlisteners):'–';
+    }
+    frame?.addEventListener('load',clientState);
+    clientState();server();
+    setInterval(clientState,750);setInterval(()=>{if(!document.hidden)server()},20000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden){server();clientState();}});
+  })();
+  </script>
+  <script id="dashboard-hud-endpoint-runtime">
+  (() => {
+    'use strict';
+    // Nur fest kodierte öffentliche Same-Origin-GET-Endpunkte. Keine Admin-Writes oder Secrets.
+    const modal=document.getElementById('hudModal'), dialog=modal.querySelector('.hud-dialog'),
+      title=document.getElementById('hudModalTitle'),endpoint=document.getElementById('hudEndpoint'),
+      body=document.getElementById('hudModalBody'),close=document.getElementById('hudClose'),
+      preview=document.getElementById('hudRender'),buttons=[...document.querySelectorAll('[data-hud-path]')];
+    let previouslyFocused=null,controller=null,lastHTML=null,previewing=false,activeButton=null,rawResponse="",httpStatus="";
+    const safePath=new Set([...buttons].map(x=>x.dataset.hudPath));
+    function clean(){while(body.firstChild)body.removeChild(body.firstChild);}
+    function showText(s){clean();const pre=document.createElement('pre');pre.textContent=s;body.appendChild(pre);}
+    function hide(){
+      if(modal.hidden)return;
+      controller?.abort();modal.hidden=true;document.body.classList.remove('hud-modal-open');
+      activeButton?.setAttribute('aria-pressed','false');preview.hidden=true;lastHTML=null;
+      previouslyFocused?.focus();activeButton=null;
+    }
+    async function open(button){
+      const path=button.dataset.hudPath;
+      if(!safePath.has(path)||!path.startsWith('/')||path.startsWith('//'))return;
+      controller?.abort();controller=new AbortController();activeButton?.setAttribute('aria-pressed','false');activeButton=button;button.setAttribute('aria-pressed','true');
+      previouslyFocused=document.activeElement;title.textContent=button.dataset.hudTitle||'Status';endpoint.textContent=new URL(path,location.origin).href;
+      rawResponse='Antwort wird geladen …';httpStatus='';document.getElementById('hudCopyStatus').textContent='';
+      modal.hidden=false;document.body.classList.add('hud-modal-open');dialog.focus();preview.hidden=true;lastHTML=null;previewing=false;showText('Antwort wird geladen …');
+      const signal=controller.signal,timeout=setTimeout(()=>controller?.abort(),12000);
+      try{
+        const response=await fetch(path,{method:'GET',cache:'no-store',credentials:'omit',headers:{Accept:'application/json, text/html, text/plain'},signal});
+        const text=await response.text();
+        const mime=response.headers.get('content-type')||'';
+        let displayed=text;
+        if(mime.includes('json'))try{displayed=JSON.stringify(JSON.parse(text),null,2)}catch(_){}
+        if(signal.aborted)return;
+        button.dataset.health=response.ok?'ok':'warn';
+        httpStatus='HTTP '+response.status;rawResponse=displayed||'(Leere Antwort)';
+        title.textContent=(button.dataset.hudTitle||'Status')+' · '+httpStatus;
+        showText(displayed||'(Leere Antwort)');
+        if(mime.includes('text/html')){lastHTML=text;preview.hidden=false;preview.textContent='HTML-Vorschau anzeigen';}
+      }catch(e){if(signal.aborted)return;button.dataset.health='warn';rawResponse='Abruf fehlgeschlagen: '+String(e?.message||e);httpStatus='Netzwerkfehler';showText(rawResponse);}
+      finally{clearTimeout(timeout);}
+    }
+    document.getElementById('hudCopy').addEventListener('click',async()=>{
+      const output=['666STREAM HUD DIAGNOSE','Panel: '+title.textContent,'Endpunkt: '+endpoint.textContent,'Status: '+httpStatus,'Zeit: '+new Date().toISOString(),'','Antwort:',rawResponse].join('\n');
+      const feedback=document.getElementById('hudCopyStatus');
+      try{await navigator.clipboard.writeText(output);feedback.textContent='✓ Kopiert';}
+      catch(_){
+        const field=document.createElement('textarea');field.value=output;field.setAttribute('readonly','');field.style.cssText='position:fixed;left:-10000px;top:0';document.body.append(field);field.select();
+        try{feedback.textContent=document.execCommand('copy')?'✓ Kopiert':'Bitte Text markieren und kopieren';}catch(e){feedback.textContent='Kopieren nicht verfügbar'}
+        field.remove();
+      }
+    });
+    preview.addEventListener('click',()=>{
+      if(!lastHTML)return;
+      previewing=!previewing;
+      if(previewing){
+        clean();const frame=document.createElement('iframe');
+        // Keine Scripts, keine same-origin Rechte: HTML ausschließlich isoliert anzeigen.
+        frame.sandbox='';frame.title='Isolierte HTML-Antwort';frame.className='hud-html-frame';frame.srcdoc=lastHTML;body.appendChild(frame);
+      }else showText(lastHTML);
+      preview.textContent=previewing?'HTML-Quelltext anzeigen':'HTML-Vorschau anzeigen';
+    });
+    buttons.forEach(button=>button.addEventListener('click',()=>void open(button)));
+    close.addEventListener('click',hide);
+    modal.addEventListener('click',e=>{if(e.target===modal)hide()});
+    document.addEventListener('keydown',e=>{
+      if(modal.hidden)return;
+      if(e.key==='Escape'){e.preventDefault();hide();return}
+      if(e.key==='Tab'){
+        const items=[...modal.querySelectorAll('button:not([hidden])')];
+        const first=items[0],last=items[items.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      }
+    });
+  })();
+  </script>
+  <!-- Globaler Layer direkt unter body: echte Audioreaktivität über postMessage. -->
+  <div id="audio-neon-layer" aria-hidden="true"><span class="audio-neon-orbit"></span><span class="audio-neon-orbit"></span><span class="audio-neon-edge"></span><span class="audio-neon-midfield"></span><span class="audio-neon-bass-field"></span><span class="audio-neon-high-field"></span></div>
+  <script type="module" src="./audio-neon.js?v=signal-r1"></script>
+    <script type="module" src="/js/system-extra/govee/govee-panel.js?v=signal-r1"></script>
+</body>
   </html>

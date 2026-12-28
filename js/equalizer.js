@@ -219,7 +219,7 @@ export function startVisualizer({ audio, bars, leftMeters = [], rightMeters = []
     if (mobileBars.length && (bars.length !== mobileBars.length || bars[0] !== mobileBars[0])) {
       bars.splice(0, bars.length, ...mobileBars);
       bandEnvelope = new Array(mobileBars.length).fill(0.012);
-      bandReference = new Array(mobileBars.length).fill(24);
+      bandReference = new Array(mobileBars.length).fill(18);
     }
     const mobileBottom = Array.from(document.querySelectorAll('#mffBottomBars i'));
     if (mobileBottom.length && (bottomMeterSegments.length !== mobileBottom.length || bottomMeterSegments[0] !== mobileBottom[0])) {
@@ -295,17 +295,32 @@ export function startVisualizer({ audio, bars, leftMeters = [], rightMeters = []
   const renderFallbackFrame = () => {
   if (!running) return;
   refreshVisualizerTargets();
-  const eq = bars.map((bar) => {
-    const value = 0.025;
+  const meterPolicy = window.S666AudioMeterPolicy;
+  const synthetic = meterPolicy?.canSimulate(audio, document) === true;
+  const bands = synthetic ? meterPolicy.visualBands(audio.currentTime) : null;
+  const eqBandSplit = bars.length / 3;
+  const eq = bars.map((bar, index) => {
+    const value = synthetic ? bands[index < eqBandSplit ? 'bass' : index < eqBandSplit * 2 ? 'mid' : 'high'] : 0.025;
     setBar(bar, value);
     return value;
   });
-  const meters = setMeters(0.015, 0.02, 0.015, 0.015, 0.015);
-  publish(0.015, 0.02, 'unavailable', eq, meters, { low:0.015, mid:0.015, high:0.015 });
+  const low = synthetic ? eq.slice(0, Math.max(1, Math.ceil(eq.length * 0.34))).reduce((a,b)=>a+b,0)/Math.max(1,Math.ceil(eq.length*0.34)) : 0.015;
+  const mid = synthetic ? eq[Math.floor(eq.length / 2)] || low : 0.015;
+  const high = synthetic ? eq[eq.length - 1] || low : 0.015;
+  const level = synthetic ? clamp((low + mid + high) / 3, 0, 1) : 0.015;
+  const meters = setMeters(level, level, low, mid, high);
+  // "synthetic" is visualization only; never represents measured acoustic data.
+  publish(level, level, synthetic ? 'synthetic' : 'unavailable', eq, meters, { low, mid, high });
 };
 
 const startFallback = () => {
-  renderFallbackFrame();
+  stopFallback();
+  const tick = () => {
+    if (!running) return;
+    renderFallbackFrame();
+    fallbackRafId = window.requestAnimationFrame(tick);
+  };
+  fallbackRafId = window.requestAnimationFrame(tick);
 };
 
 const stopFallback = () => {
@@ -390,9 +405,9 @@ const stopFallback = () => {
       gainNode.gain.value = window.SMFPBoostCore ? window.SMFPBoostCore.getGain(boostStage) : BOOST_MULTIPLIERS[boostStage];
       const eqNodes = createRealEqNodes(ctx);
       limiterNode = ctx.createDynamicsCompressor();
-      limiterNode.threshold.value = -1;
-      limiterNode.knee.value = 3;
-      limiterNode.ratio.value = 20;
+      limiterNode.threshold.value = mobileLike() ? -0.8 : -1;
+      limiterNode.knee.value = mobileLike() ? 1 : 3;
+      limiterNode.ratio.value = mobileLike() ? 14 : 20;
       limiterNode.attack.value = 0.001;
       limiterNode.release.value = 0.10;
 
@@ -449,9 +464,9 @@ const stopFallback = () => {
       const boostGain = Math.max(1, Number(gainNode?.gain?.value || (window.SMFPBoostCore ? window.SMFPBoostCore.getGain(boostStage) : BOOST_MULTIPLIERS[boostStage]) || 1));
       // Visual-only response guard: keep real analyser dynamics readable without
       // making meter motion grow with Boost or collapse at normal listening volume.
-      const visualGainCompensation = Math.pow(boostGain, -0.18);
-      const visualVolumeScale = 0.72 + Math.pow(volume, 0.85) * 0.28;
-      const visualSignalScale = clamp(visualGainCompensation * visualVolumeScale, 0.62, 1);
+      const visualGainCompensation = Math.pow(boostGain, -0.55);
+      const visualVolumeScale = Math.pow(volume, 0.85);
+      const visualSignalScale = visualGainCompensation * visualVolumeScale;
 
       const bandCount = Math.max(1, bars.length);
       const nyquist = Math.max(1, ctx.sampleRate / 2);
@@ -482,8 +497,13 @@ count += 1;
       }
 
       const signalPresent = globalMax >= 3 || rms > 0.004;
+      if (!signalPresent && window.S666AudioMeterPolicy?.isAppleMobile && audio && !audio.paused && audio.readyState >= 2) {
+        renderFallbackFrame();
+        rafId = window.requestAnimationFrame(frame);
+        return;
+      }
       if (bandEnvelope.length !== bandCount) bandEnvelope = new Array(bandCount).fill(0.012);
-      if (bandReference.length !== bandCount) bandReference = new Array(bandCount).fill(24);
+      if (bandReference.length !== bandCount) bandReference = new Array(bandCount).fill(18);
 
       const values = rawBands.map((value, index) => {
         const before = rawBands[Math.max(0, index - 1)] ?? value;
@@ -491,27 +511,23 @@ count += 1;
         const local = value * 0.86 + before * 0.07 + after * 0.07;
         const position = index / Math.max(1, bandCount - 1);
         const absolute = clamp(local / 255, 0, 1);
-        const localGate = clamp((local - 6) / 26, 0, 1);
-        const currentReference = bandReference[index] || 24;
-        const desiredReference = Math.max(14, local);
+        const localGate = clamp((local - 2) / 14, 0, 1);
+        const currentReference = bandReference[index] || 18;
+        const desiredReference = Math.max(8, local);
         bandReference[index] = desiredReference > currentReference
-? currentReference + (desiredReference - currentReference) * 0.025
-: Math.max(14, currentReference * 0.9994);
-        const relative = clamp(local / Math.max(14, bandReference[index]), 0, 1);
-        const visualTilt = 1 + Math.pow(position, 1.24) * 0.34;
-        const spectral = Math.pow(absolute, 0.74) * visualTilt;
-        const spectralResponse = spectral * (0.20 + localGate * 0.80);
-        const adaptiveResponse = Math.pow(relative, 0.82) * 0.065 * localGate;
-        const transient = clamp((localPeak - average) / 255, 0, 1);
-        const transientResponse = Math.pow(transient, 0.72) * 0.14 * localGate;
-        const energy = spectralResponse * 0.68 + adaptiveResponse + transientResponse;
-        const peakHeadroom = 0.78 + clamp(localPeak / 255, 0, 1) * 0.22;
+? currentReference + (desiredReference - currentReference) * 0.08
+: Math.max(8, currentReference * 0.9985);
+        const relative = clamp(local / Math.max(8, bandReference[index]), 0, 1);
+        const visualTilt = 1 + Math.pow(position, 1.18) * 0.62;
+        const spectral = Math.pow(absolute, 0.62) * visualTilt;
+        const spectralResponse = spectral * (0.35 + localGate * 0.65);
+        const adaptiveResponse = Math.pow(relative, 0.74) * 0.14 * localGate;
         const target = signalPresent && localGate > 0
-? clamp(energy, 0.012, peakHeadroom)
+? clamp(spectralResponse * 0.92 + adaptiveResponse, 0.012, 1)
 : 0.012;
         const previous = bandEnvelope[index] || 0.012;
-        const attack = 0.62 + position * 0.08;
-        const release = 0.13 + position * 0.02;
+        const attack = 0.76 + position * 0.12;
+        const release = 0.15 + position * 0.03;
         bandEnvelope[index] = previous + (target - previous) * (target > previous ? attack : release);
         return bandEnvelope[index];
       });
