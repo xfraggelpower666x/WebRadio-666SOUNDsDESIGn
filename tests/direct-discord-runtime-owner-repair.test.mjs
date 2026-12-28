@@ -7,8 +7,7 @@ test('Discord shooter restores verified Worker transport as default', async () =
   const addon = await read('js/addons/discord-player-addon-v3.js');
   assert.equal(await read('public/js/addons/discord-player-addon-v3.js'), addon);
   assert.match(addon, /V5\.1-20260807-WORKER-RESTORE-LIVE-JULY/);
-  assert.match(addon, /runtimeConfig\(\)\.transport \|\| 'worker'/);
-  assert.match(addon, /=== 'direct' \? 'direct' : 'worker'/);
+  assert.match(addon, /function transportMode\(\) \{\n    return 'worker';\n  \}/);
   assert.match(addon, /\/api\/discord\/message/);
   assert.match(addon, /\/api\/discord\/manual/);
   assert.match(addon, /\/api\/discord\/nowplaying/);
@@ -20,14 +19,12 @@ test('Discord shooter restores verified Worker transport as default', async () =
   assert.doesNotMatch(addon, /https:\/\/discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9._-]{10,}/);
 });
 
-test('Worker Now Playing waits for real audio playing while direct remains explicit fallback', async () => {
+test('Worker Now Playing posts without browser-local webhook state', async () => {
   const addon = await read('js/addons/discord-player-addon-v3.js');
-  assert.match(addon, /document\.addEventListener\('playing', onPlaying, true\)/);
-  assert.match(addon, /if \(!force && !directPlaybackStarted\) return \{ ok: true, skipped: true, reason: 'audio_not_playing' \}/);
-  assert.match(addon, /if \(!directPlaybackStarted\) return;/);
   assert.match(addon, /credentials: 'same-origin'/);
-  assert.match(addon, /transportMode\(\) === 'direct'/);
-  assert.match(addon, /directTarget: transportMode\(\) === 'direct' \? settings\.selectedTarget : undefined/);
+  assert.doesNotMatch(addon, /credentials = 'omit'/);
+  assert.doesNotMatch(addon, /directCategoryState\.webhook/);
+  assert.doesNotMatch(addon, /directTarget:/);
 });
 
 test('all production player mirrors explicitly select Worker transport', async () => {

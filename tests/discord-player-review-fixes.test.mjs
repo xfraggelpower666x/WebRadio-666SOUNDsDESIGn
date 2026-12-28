@@ -68,7 +68,15 @@ test('Discord requests retain same-origin endpoints and credentials', () => {
   for (const endpoint of ['/api/discord/message', '/api/discord/manual', '/api/discord/nowplaying']) {
     assert.ok(root.includes(endpoint), endpoint);
   }
-  assert.ok(root.includes("credentials: 'same-origin'"));
+  const postStart = root.indexOf('  async function postJson(');
+  const postEnd = root.indexOf('  function ensureStyle(', postStart);
+  const post = root.slice(postStart, postEnd);
+  assert.ok(post.includes('var requestUrl = path'));
+  assert.ok(post.includes("credentials: 'same-origin'"));
+  assert.ok(post.includes("transport: 'worker'"));
+  assert.equal(post.includes("requestOptions.credentials = 'omit'"), false);
+  assert.equal(post.includes('directCategoryState.webhook'), false);
+  assert.ok(root.includes("function transportMode() {\n    return 'worker';\n  }"));
 });
 
 test('terminal delivery phases remain visible and DISC leaves busy state', () => {
